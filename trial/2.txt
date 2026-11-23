@@ -1,241 +1,254 @@
 # Strategic AI Technology & Ecosystem Daily Briefing
-**Date:** November 22, 2026 (10:36 KST)  
-
-> **Editorial Verification Note (2026-11-22 10:36 KST):** Under the strict KST eligibility windows (24-hour window: **Nov 21, 10:35 – Nov 22, 10:35 KST**; 7-day Category 6 window: **Nov 15, 10:35 – Nov 22, 10:35 KST**), **Item 4** satisfies the 7-day Category 6 threshold. **Items 1–3** are dated November 21, 2026, but exact publication and rollout timestamps in KST—along with several supplementary primary URLs—require direct timestamp verification before final external publication.
+**Date:** November 23, 2026 (11:01 KST) | **Allocation:** 3:1 (3 Software / Ecosystem / Infrastructure + 1 Category 6 Hardware Engineering)
 
 ---
 
-### 1. Independent Checkers Verify Claude-Assisted Formal Proof of the Riemann Hypothesis Across 175,187 Lean Modules
+### 1. Sarvam AI Ships `Sarvam-105B-1711`: Open-Weight Enterprise Agent MoE Cuts Blended Hosted Pricing 66% and Fits Weights on a Single 96 GB Workstation GPU
 
-**Source:** MIT Verification Record / Unite.AI *(Lean & Mathlib Communities joint statement cited in secondary reporting; direct statement URL pending)*  
-**Event Date:** 2026-11-21 *(Follow-up machine verification of 2026-11-20 code release; exact KST publication timestamp pending confirmation)*  
-**Source Date:** 2026-11-21  
-**Status:** Independent verification log *(institutional certification status pending direct primary statement link)*  
-**Primary URL:** https://math.mit.edu/~drew/grh/ *(MIT verification log; direct URLs to Alpöge's source repository and any official Lean FRO/Mathlib statement pending)*
+**Source:** Sarvam AI / Hugging Face / Unite.AI / Voice AI Space  
+**Event Date:** 2026-11-22 (exact release timestamp pending KST cutoff verification)  
+**Source Date:** 2026-11-22  
+**Status:** Official announcement  
+**Primary URL:** https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFZlSI19DTHM4ENT7Wtx9hrEL__5z1bChCIcZbmt391VCtIPrG0bjB6GDrRsi0ozNr_FKhvXd_0fXjF0dEJuO40Hl8hVSQW2RaGbC1Vp3bsH5U=
+
+**[Overview]**
+Why does this matter? Enterprise adoption of autonomous voice and customer-support agents is frequently bottlenecked less by peak frontier reasoning than by predictable tool-calling reliability, multi-GPU serving costs, and strict data-residency rules in regulated sectors such as banking and government. On November 22, 2026, Bengaluru-based startup Sarvam AI released `Sarvam-105B-1711`, an upgraded Apache 2.0 open-weight checkpoint of its 105-billion-parameter Mixture-of-Experts (MoE—an architecture that activates only a small subset of specialized sub-networks per token) language model. By running continued pretraining across 512 NVIDIA B200 GPUs in 8-bit precision, Sarvam doubled training stage throughput to 10,900 tokens/s/GPU, extended context length to 160,000 tokens, and shipped a 65 GB `NVFP4` (NVIDIA 4-bit floating-point) weight build alongside full BF16 weights. Because the `NVFP4` weights occupy 65 GB, organizations can load the model weights onto a single 96 GB NVIDIA RTX PRO 6000 Blackwell workstation card without multi-GPU tensor parallelism—though production concurrency and long-context serving still depend on additional memory for the KV cache and runtime buffers. Simultaneously, Sarvam cut its hosted Token Factory API blended rate by 65.9%—from $0.44 to $0.15 per million tokens—reporting parity with `Gemini 3.5 Flash-Lite` across an eight-benchmark agent suite at 17.6% of the rival’s listed hosted rate.
+
+**[Strategic Impact]**
+- **Technology & Ecosystem:** Shows how 8-bit training and reinforcement-learning (RL) rollouts paired with 4-bit `NVFP4` weight deployment and `DSpark` speculative decoding (a lightweight draft-model technique that predicts multiple tokens ahead for parallel verification) are becoming practical defaults for mid-sized labs, with day-zero support claimed for vLLM and SGLang.
+- **Business & Market:** Pressures proprietary "Flash-Lite" API tiers from Google and OpenAI by combining Apache 2.0 self-hosting sovereignty with $0.15/M promotional hosted economics, reinforcing Sarvam’s Samvaad voice-agent and Indus cowork offerings across Indian financial and public-sector workflows.
+- **Infrastructure & Hardware:** Lowers the entry threshold for single-node weight residency from multi-GPU 80 GB H100 systems to a single 96 GB Blackwell workstation GPU (RTX PRO 6000), though enterprise sizing must still budget headroom beyond the 65 GB weights for KV-cache growth and concurrent user batches.
+- **Investment Implication:** Highlights a sharper division in open-weight monetization: regional and vertical AI labs are using permissive open weights as customer acquisition while monetizing managed inference (`Token Factory`) and vertical enterprise software.
+
+**[Technical Deep Dive]**
+Key specifications:
+- **Total / Active Parameters:** 105B total / 10.3B active per token (128 sparse experts, Multi-head Latent Attention [MLA—a key-value compression technique that shrinks attention memory]) — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQE3FVFZ1iig6R5PhFtlZR-fhlA9gf7eZ1l8U_5CS3L78UpRXJJz7Px_3G0zzVuiF87WVH81c4gwPoHk5TU1o56xcH0btaXPddbx8oXpKP1hVNuYCy-DkiIdFalqtwdOuYN4cJr6FEUmooG2eM9UyfwAcBETERZkNOL9i6peEHvdoR9H4ygkawp_2eJDBg==
+- **Context Window:** 160,000 tokens (128K default API reasoning mode; 32K low-latency conversation mode) — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEJyECsA4NLKanR11y8BVoXkptutZS9-RyQ_P1lgvJNn5lPhF1CNE2fKBZL0S6BVqFND-6ZObeYhTzHrxlBkYmwb3gKdvyt5ZMsV5DeMCuNJ4vThUXdBe3QiPd2aa1sZeiBBxPyvcvr9um31cjgpYaTPXp505EUDKoGdVQqHCAITyjHBj3z-bieUaBPLZmf6LoQkQYil-dB1g6G2Q==
+- **Quantized Weight Footprint:** 65 GB `NVFP4` (weight residency within a 96 GB RTX PRO 6000 Blackwell GPU, leaving ~31 GB before OS/runtime/KV-cache overhead); BF16 checkpoint also released under Apache 2.0 — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFnI6vdzL8-3XcBKMsGfazH6A-2-fqHcbI61LgPnkbDCKzfGrr5WhCkqYRkeNavt5CFpiWokcTz4lCUNSINjlZ4oAXF3_30k0ITZm0GjbLot06DnStGs0kagbuiGUtcDV2F4P3NzItN3Pjv0UDLr-CcBAh4Gz10VR43tnQWH7VDA3UY_kuHjsxbgX3IaJCZ4PbZ2ARmEhbTjiAvMEQBBLkgEayIUW-sXQnInNU=
+- **Training Cluster & Throughput:** Continued pretraining on 330B tokens using 512 NVIDIA B200 GPUs (over 7 days total run); 8-bit training doubled pretraining stage throughput from 5,500 to 10,900 tokens/s/GPU (note: 10,900 tokens/s/GPU reflects reported 8-bit pretraining throughput rather than end-to-end wall-clock average across the >7-day run); 8-bit RL rollouts + speculative decoding accelerated generation 2.65× and training steps 1.79× — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFSzGkF5QPCZG0UKrn_UIPBFOD7IzQhdmmz1ZiAbT4SqlHkuqe8tEo_sh8kAPueBhdM37Mng2Yw43NI_3eYpB7BffR0gRV1-kNmczLJNaOSRxeP2EVI8wN5MppScUREj06WnuDhKn2i4udsTUDIIAb6A5Nod65QQYgX-r5fVcr3aV73sdmq0E77wls2Ng==
+- **Hosted API Pricing:** ₹10/M input, ₹0.25/M cached input, ₹25/M output tokens. Excluding cache discounts, the 3:1 input-to-output blended rupee rate is ₹13.75/M tokens; Sarvam cites a $0.15/M USD promotional blended rate (reflecting its stated USD conversion, exact FX date/rate and end-of-2026 promotional expiry terms unverified) — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFSzGkF5QPCZG0UKrn_UIPBFOD7IzQhdmmz1ZiAbT4SqlHkuqe8tEo_sh8kAPueBhdM37Mng2Yw43NI_3eYpB7BffR0gRV1-kNmczLJNaOSRxeP2EVI8wN5MppScUREj06WnuDhKn2i4udsTUDIIAb6A5Nod65QQYgX-r5fVcr3aV73sdmq0E77wls2Ng==
+
+Comparison with previous generation (Feb 2026 `Sarvam-105B` → `Sarvam-105B-1711`):
+- **8-Benchmark Conversational Agent Average:** 42.6 → 73.9 (+31.3 points)
+- **IFBench (Instruction Following):** 32.5 → 82.5 (+50.0 points)
+- **Tau2 (Customer-Service Tool Use):** 46.2 → 85.5 (+39.3 points; 69.5% on pass^4)
+- **Indic Language Suite:** 30.1 → 79.1 (+49.0 points)
+- **Blended Hosted Price:** $0.44 → $0.15 per million tokens (-65.9%)
+
+Deployment status: Announced as live on Hugging Face, Sarvam Token Factory, Samvaad, and Indus (direct model cards, pricing tables, and upstream vLLM/SGLang merge records pending direct verification).
+
+**[STRUCTURED DATA]**
+[Comparison Matrix Data]
+- Criterion | `Sarvam-105B-1711` (Sarvam-reported) | `Gemini 3.5 Flash-Lite` | `Gemma 4 31B` (Hosted API tier) | `Qwen3.8 27B`
+- Architecture / Access | 105B/10.3B MoE (Apache 2.0) | Proprietary API | 31B Open-Weight (third-party hosted quote) | 27B Open-Weight
+- 8-Benchmark Agent Avg | 73.9 | 74.0 | 73.0 | 74.6
+- Tau2 (pass^4) | 69.5% | 63.9% | 62.1% | —
+- Blended Price ($/1M tok) | $0.15 (promo hosted) | $0.85 | $0.54 (hosted provider/plan unverified) | —
+
+**[CRITICAL VIEW]**
+All performance gains—including the 73.9 agent average—are vendor-reported and have not yet been independently audited, nor is it confirmed whether those scores were measured on BF16 or the 65 GB `NVFP4` checkpoint. Practically, 65 GB proves weight residency on an enterprise 96 GB Blackwell workstation card (RTX PRO 6000), not production serving throughput at 160K context or high concurrency, where KV-cache and runtime overhead can quickly exhaust the remaining ~31 GB. On economics, the $0.15/M rate is promotional pricing valid through year-end 2026, the exact USD/INR exchange rate and whether competitor figures (`$0.85` for Gemini and `$0.54` for a third-party hosted `Gemma 4 31B` tier) use identical 3:1 I/O and caching assumptions require direct verification, and the exact UTC/IST release timestamp on November 22 remains to be verified against the 11:00 KST 24-hour boundary.
+
+**[ITEM METADATA]**
+event_date: 2026-11-22
+event_within_24h_window: unverified (date 2026-11-22 only; exact release timestamp pending verification against 2026-11-22 11:00 KST cutoff)
+event_within_7d_window: true
+software_or_hardware_focus: BOTH
+paradigm_shift_category: Model
+slot_category: 1-5
+structured_data_type: comparison-matrix
+ongoing_story_exception: false
+
+---
+
+### 2. Ant Group (`inclusionAI`) Launches Open-Weight `LingSante-3.1-flash` (560B Medical MoE) and `LingSante-3.1-air-VL` Multimodal Clinical Model
+
+**Source:** Ant Group (`inclusionAI`) / Hugging Face / VibeLeaderboard / OrcaRouter  
+**Event Date:** 2026-11-23 (2026-11-22 15:22 UTC / 2026-11-23 00:22 KST)  
+**Source Date:** 2026-11-22  
+**Status:** Official announcement  
+**Primary URL:** https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEU3IHnFywP6qjuzWy5jADjYC6eiOTLNmfrLVAdRvV8WUrEmKACLa7uoUUmVvWMMO2W-JIxNZJrfmgj4i0tTkADPX0quPjSyHvsT-nPyRFcYl7wIjtdxi92FQrqgTNEqMzOt-_OefaLUGg19LvDlrSVwSM=
+
+**[Overview]**
+Why does this matter? Healthcare systems and clinical-AI developers face a difficult bind: closed frontier models (`GPT-6 Astra`, `Claude Opus 5.5`, `Gemini 4 Argon`) cannot be self-hosted inside hospital firewalls without external API exposure, while smaller open models often struggle with long clinical histories and multi-step tool synthesis. On November 22, 2026 at 15:22 UTC (November 23 at 00:22 KST), Ant Group’s `inclusionAI` team officially announced `LingSante-3.1-flash`, an MIT-licensed 560-billion-parameter MoE medical reasoning model (activating 25B parameters per token), alongside a 291.72 GiB (~313.23 GB) `MXFP4` (microscaling 4-bit floating-point) quantized build and `LingSante-3.1-air-VL`, a 124B-total/5.5B-active vision-language model for clinical imagery. Built on a 7:1 hybrid-linear architecture combining 63 Kimi Delta Attention (KDA—a linear-complexity recurrence mechanism that keeps per-token state fixed-size, avoiding the quadratic attention compute scaling and linear KV-cache growth of standard transformers) layers with 9 Gated MLA layers, `LingSante-3.1-flash` shrinks its weight footprint by roughly 45.8%—from 578 GB in FP8 to 313.23 GB (`291.72 GiB`) in `MXFP4`—and targets 4-GPU deployment on NVIDIA `H20-3e` accelerators rather than 8× H200 nodes. While Ant reported narrow internal leads over `GPT-6 Astra` on HealthBench Professional and over `Kimi-K3.1-Pro` on tool-augmented Humanity’s Last Exam (HLE), early community checks flagged steep coding regressions and a 23.3% score on Artificial Analysis’s separate `MLCR-AA` long-context medical test.
+
+**[Strategic Impact]**
+- **Technology & Ecosystem:** Validates hybrid linear-attention backbones (KDA + Gated MLA) and zero-calibration `MXFP4` expert quantization as a practical recipe for squeezing half-trillion-parameter specialist MoEs onto smaller multi-GPU nodes.
+- **Business & Market:** Intensifies open-weight vertical specialization, shifting hospital and biotech evaluation from ideological open-vs.-closed debates toward four-GPU on-premises economics versus metered frontier APIs.
+- **Infrastructure & Hardware:** Highlights how `MXFP4` compression lowers weight memory by ~45.8% (578 GB FP8 → 313.23 GB / 291.72 GiB `MXFP4`), enabling Ant’s SGLang and `Humming 0.1.12` recipe to target four export-compliant NVIDIA `H20-3e` GPUs instead of an 8-GPU H200 cluster—though actual runtime VRAM consumption at 262K context still depends on KV-cache and activation overhead.
+- **Investment Implication:** Warns enterprise buyers and investors against over-indexing on vendor-curated medical leaderboards: aggressive domain specialization can induce sharp capability collapse on adjacent tasks while leaving long-context clinical reasoning weak on independent tests.
+
+**[Technical Deep Dive]**
+Key specifications:
+- **Parameters (`LingSante-3.1-flash`):** 560B total (572B including multi-token prediction head), 25B active per token; 512 routed experts + 1 shared expert (8 routed active) — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQG6_n1w3NFE3urQ41H9YAjlocd64_F6LxjrUqGMYQjj3xIRTHs_Vk5ZVQmefEMXXLNuggXS8BzSdJy83qg285Hr1Oop4vzYPDJxTHVLGX40RI3eAesRjbN7MjmPjbQ60h__tsgbLPCt3HgpyXRtjOihFD7WGpSq
+- **Layer Architecture:** 72 layers total (63 Kimi Delta Attention linear layers + 9 Gated MLA layers in a 7:1 ratio; includes 4 dense-FFN layers within the 72-layer stack), hidden size 4,096, 64 attention heads — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQG6_n1w3NFE3urQ41H9YAjlocd64_F6LxjrUqGMYQjj3xIRTHs_Vk5ZVQmefEMXXLNuggXS8BzSdJy83qg285Hr1Oop4vzYPDJxTHVLGX40RI3eAesRjbN7MjmPjbQ60h__tsgbLPCt3HgpyXRtjOihFD7WGpSq
+- **Weight Footprint & Hardware Target (`MXFP4`):** 291.72 GiB (~313.23 GB, a ~45.8% reduction vs. 578 GB FP8); SGLang deployment recipe (`TP4/EP4/DP1`) with `Humming 0.1.12` and `NEXTN` speculative decoding targets 4× NVIDIA `H20-3e` GPUs (actual runtime VRAM at 262K context and whether CPU offloading is avoided require independent verification) — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEU3IHnFywP6qjuzWy5jADjYC6eiOTLNmfrLVAdRvV8WUrEmKACLa7uoUUmVvWMMO2W-JIxNZJrfmgj4i0tTkADPX0quPjSyHvsT-nPyRFcYl7wIjtdxi92FQrqgTNEqMzOt-_OefaLUGg19LvDlrSVwSM=
+- **Companion Multimodal Model (`LingSante-3.1-air-VL`):** 124B total / 5.5B active parameters, 42 layers, 512-rank KV compression, 256K-token context, supports medical images + text — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQH-c02EahztPHtEqVqSVeqAyPpal6XijymNGoBwkB3ptLzZAKlFBa7yXKfLwC3ahqg1gTBJikS26Xc-TZeah4IwRY9vEM6OsxFQGzcXdUk0g8gcvZObo0GzAzEEgs3xWPjAXy6JCXli-sLD3vArycy0t7ZQedFJPs0amqL-6rWVog==
+- **Context Window:** 1M claimed / 262,144 tokens shipped in SGLang recipe (`flash`); 256K (`air-VL`) — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGG7Oktuq0mFcF9ErEvmFRFN8TT7e9QQolepIaSwHvcUyBpswlLToyuCxL3zygzHp4EQEW0X-fRFxcIFhL8oR7hfMpO7RhQPB-pfMNnAvCGDKY_hKJwwykNfJHNxdiaJTEucMmiG6ETC-yrR_IxeM1Of7wKOOdUol5g9w==
+
+Comparison with base model & frontier rivals (`Ling-3.1-flash` → `LingSante-3.1-flash`):
+- **HealthBench Professional (Ant internal):** 65.35 → 65.72 (+0.37 pts; vs. `GPT-6 Astra` 64.18, `Claude Opus 5.5` 61.19)
+- **Terminal-Bench 4.0 (Coding Agent):** 46.03 → 26.5 (-19.53 pts)
+- **SWE-Bench Pro:** 68.74 → 65.25 (-3.49 pts)
+- **HLE (with tools / without tools):** 72.22 with tools (vs. `Kimi-K3.1-Pro` 70.00; no head-to-head `GPT-6 Astra` tool score provided) / drops to 44.07 without tools (vs. `Claude Opus 5.5` 58.11)
+
+Deployment status: Open-weight release (MIT license on Hugging Face; note that the initial repository was created on Nov 19 prior to the Nov 22 UTC / Nov 23 KST official launch announcement).
+
+**[STRUCTURED DATA]**
+[Comparison Matrix Data]
+- Benchmark | `LingSante-3.1-flash` (Ant) | `GPT-6 Astra` | `Claude Opus 5.5` | `Gemini 4 Argon`
+- HealthBench Professional | 65.72 (vendor) | 64.18 | 61.19 | —
+- MedXpertQA-Text | 57.27 | — | 67.14 | 71.35
+- MentalHealthBench | 54.64 | 57.50 | — | —
+- Independent `MLCR-AA` (separate test) | 23.3% (AA run) | — | — | —
+
+**[CRITICAL VIEW]**
+Independent verification remains limited and mixed: Ant’s own charts show `LingSante-3.1-flash` leading on only 4 of 16 plotted benchmarks and gaining just 0.37 points over its general `Ling-3.1-flash` base on HealthBench Professional, while Artificial Analysis’s separate `MLCR-AA` medical long-context reasoning evaluation yielded 23.3% (a distinct benchmark not directly comparable to HealthBench) alongside a nearly 20-point collapse on Terminal-Bench 4.0. Additionally, per-artifact upload timestamps across `flash`, `MXFP4`, and `air-VL` should be audited against the November 19 repository creation to verify which weights became newly downloadable at the November 22 UTC (November 23 KST) launch, and NVIDIA’s exact `H20-3e` per-card memory spec and offload-free 262K-context runtime VRAM footprint remain unverified. The model card also explicitly prohibits autonomous clinical diagnosis, prescribing, or treatment.
+
+**[ITEM METADATA]**
+event_date: 2026-11-23
+event_within_24h_window: true
+event_within_7d_window: true
+software_or_hardware_focus: BOTH
+paradigm_shift_category: Model
+slot_category: 1-5
+structured_data_type: comparison-matrix
+ongoing_story_exception: false (subject to verification of Nov 19 vs. Nov 22 UTC artifact upload history)
+
+---
+
+### 3. AI Server OEMs Reprice Orders Amid Memory Inflation as FT Reports 25%–45% Surcharges and XTX Sues Dell
+
+**Source:** Financial Times / Techmeme / AI Weekly  
+**Event Date:** 2026-11-22 (report date; underlying quote changes and litigation filing occurred earlier; exact FT timestamp pending verification)  
+**Source Date:** 2026-11-22  
+**Status:** News report  
+**Primary URL:** https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF-P-reRn3T0JUvQhqX9Cn9a2xhi9r5Vb3Xz-LHtz6v7h_ZQXUl1Z72Dyf3TUvAg1K4HPYPVKgcfSqVH71uc5wvGYdnfJ0dt7XbgLoImZ9eahjRBUPbt8-Xi3eE8wmRx69R-ZL7kuex6nuETgBUooYQPBkb6fOqFMVfpqkkPwoaM0pTRSAfBkLWHQ2O
+
+**[Overview]**
+Why does this matter? AI data-center buildouts depend on multi-month procurement cycles in which buyers lock in server pricing long before GPUs, memory modules, and printed circuit boards (PCBs) clear assembly. On November 22, 2026, the Financial Times reported that buyers of NVIDIA-based AI servers are facing post-signature delivery surcharges of 25% to 45% across orders linked to Dell, HPE, Lenovo, and Supermicro—citing unnamed industry sources pointing to acute DRAM (dynamic random-access memory) and board-component shortages. Separately, three distinct commercial pressures are visible: first, HPE CEO Antonio Neri disclosed that HPE revised its quoting language to reserve the right to reprice orders between quote and delivery because memory now exceeds half of the bill of materials (BOM) on affected server configurations; second, quantitative trading firm XTX Finland is suing Dell in Ireland’s High Court over a disputed $62–$70 million surcharge (an 11.3%–12.8% increase) on a $549 million order for 1,680 servers despite paying an extra $5 million for price certainty; and third, JPMorgan estimates memory costs have surged over 400% since early 2024. Together, these developments show "memflation" breaking fixed-price hardware contracting across the AI infrastructure supply chain.
+
+**[Strategic Impact]**
+- **Technology & Ecosystem:** Accelerates architectural interest in memory-tiering alternatives (such as CXL memory expansion and High-Bandwidth Flash) and tighter workload quantization to reduce DRAM and HBM capacity per inference node.
+- **Business & Market:** Transfers semiconductor commodity volatility from server OEMs onto neoclouds, trading firms, and enterprise buyers, squeezing mid-tier cloud operators that sell fixed-rate GPU leases while lacking hyperscaler purchasing leverage.
+- **Infrastructure & Hardware:** Illustrates how wafer reallocation toward HBM3E/HBM4 tightens standard server DDR5/LPDDR DRAM supply, while concurrent shortages in PCB and board-level components add separate cost pressure—driving up total rack costs even when GPU silicon prices are nominally fixed.
+- **Investment Implication:** Favors vertically integrated memory producers (SK hynix, Samsung, Micron) and hyperscalers with direct foundry/memory allocations over leveraged neoclouds and smaller OEM buyers exposed to post-PO surcharges.
+
+**[Technical Deep Dive]**
+Key specifications:
+- **Reported Industry Surcharge Range (FT unnamed sources):** 25% to 45% above contracted prices reported across industry orders involving Dell, HPE, Lenovo, and Supermicro (distinct from confirmed customer-letter disclosures or final settled prices) — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF-P-reRn3T0JUvQhqX9Cn9a2xhi9r5Vb3Xz-LHtz6v7h_ZQXUl1Z72Dyf3TUvAg1K4HPYPVKgcfSqVH71uc5wvGYdnfJ0dt7XbgLoImZ9eahjRBUPbt8-Xi3eE8wmRx69R-ZL7kuex6nuETgBUooYQPBkb6fOqFMVfpqkkPwoaM0pTRSAfBkLWHQ2O
+- **HPE Quote-Term Revision & BOM Share:** >50% of server BOM cost attributed to memory on the server configurations cited by HPE CEO Antonio Neri, prompting amended quote language allowing repricing prior to shipment — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF-P-reRn3T0JUvQhqX9Cn9a2xhi9r5Vb3Xz-LHtz6v7h_ZQXUl1Z72Dyf3TUvAg1K4HPYPVKgcfSqVH71uc5wvGYdnfJ0dt7XbgLoImZ9eahjRBUPbt8-Xi3eE8wmRx69R-ZL7kuex6nuETgBUooYQPBkb6fOqFMVfpqkkPwoaM0pTRSAfBkLWHQ2O
+- **XTX v. Dell Disputed Surcharge:** $549M base contract for 1,680 servers + $5M price-certainty fee; $62M–$70M requested surcharge (+11.3% to +12.8%, currently disputed in litigation rather than a settled 25%–45% hike) — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHnSMyeKaHBWvbgm2aCOWntU9uQ6aL5AChHCBjoEm-GbHxVE8KnrzoHwqHrLSd6t0A8LW8l7M2velbSveGFfPkDGU-goFd9V7DQqBF3TO7V75GsoQ==
+- **System ASP Inflation:** GPU-server prices up ≥20%–30%; CPU-node prices up 3× or more (JPMorgan estimate) — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF-P-reRn3T0JUvQhqX9Cn9a2xhi9r5Vb3Xz-LHtz6v7h_ZQXUl1Z72Dyf3TUvAg1K4HPYPVKgcfSqVH71uc5wvGYdnfJ0dt7XbgLoImZ9eahjRBUPbt8-Xi3eE8wmRx69R-ZL7kuex6nuETgBUooYQPBkb6fOqFMVfpqkkPwoaM0pTRSAfBkLWHQ2O
 
 **[Background Stats]**
-- **stat:** 175,187 Lean modules (~17 million lines of formal code; 61.6 GB unpacked proof export)
-- **context:** Compiling the full 175,187-module codebase from scratch requires ~100 GB of RAM and 70 GB of disk space, whereas verifying the standalone 61.6 GB exported proof object with the `con-leche` checker takes 3 minutes 15 seconds on 64 CPU threads
-- **source:** Andrew Sutherland MIT Verification Log & 0x Report, Nov 21, 2026
+- **stat:** >400% memory cost inflation since early 2024 (per JPMorgan estimate); ~90% server DRAM contract price jump in Q1 2026 alone.
+- **context:** Memory fab capacity shifts toward high-margin HBM and persistent shortages across DDR5 and storage are projected by HPE to last well into 2027, turning memory from a commodity line item into a primary swing factor in AI server CapEx.
+- **source:** JPMorgan & HPE investor disclosures via Financial Times / AI Weekly, November 22, 2026 (specific underlying DRAM/HBM price index and baseline SKU require direct verification against JPMorgan’s primary note).
 
-**[Overview]**  
-Why does this matter? As frontier AI systems move beyond software coding into pure mathematics and hard-science discovery, the primary bottleneck has shifted from generating plausible arguments to rigorously verifying massive proofs that exceed human peer-review capacity. Following a 17-million-line formal codebase released on November 20, 2026 by Anthropic mathematician Levent Alpöge—who stated he developed and formalized the argument alongside Claude—MIT mathematician Andrew Sutherland published verification logs on November 21 confirming that all 175,187 Lean modules compiled without errors. Evaluating this milestone requires separating four distinct layers: confirming that the formal statement matches Mathlib's vetted `RiemannHypothesis` definition (checked by `comparator` and `con-leche --compare`), validating the 61.6 GB exported proof object through Lean's kernel and independent type-theory checkers (`nanoda`, `con-leche`, `con-ron`, and `lean4lean`) using only Lean's three standard axioms, rebuilding the full module library from source, and securing formal institutional endorsement. While secondary reports cite a joint Lean FRO and Mathlib Initiative certification—and MIT logs document machine verification extending to the Generalized Riemann Hypothesis for Dirichlet L-functions alongside the standard Riemann Hypothesis—a direct link to an official institutional statement has not yet been attached, and human mathematical review of the >250,000-page unreadable draft has barely begun.
+Deployment status: Active commercial quote-term revisions and ongoing Irish High Court litigation (reportedly pending December 2026 hearing; direct court docket/case number unverified).
 
-**[Strategic Impact]**  
-- **Technology & Ecosystem:** Formal proof assistants—deterministic software kernels like Lean that check every logical deduction step against core axioms—are evolving from niche academic tools into a foundational verification layer for AI-generated science. Even Sutherland's verification workflow leveraged agentic tooling, executing build and check pipelines via Claude Code.  
-- **Business & Market:** Arriving days after Anthropic's public market debut, reproducible machine verification across independent proof checkers gives Anthropic strong empirical differentiation against OpenAI in high-stakes formal reasoning—especially after OpenAI's September Navier-Stokes claims sparked priority disputes. On November 20, Alpöge and NYU's Tristan Buckmaster also posted a Navier-Stokes blowup proof that remains awaiting independent numerical certificates.  
-- **Infrastructure & Hardware:** Generating and compiling 17 million lines of formal code and 61.6 GB of proof objects shifts frontier AI infrastructure demands toward multi-week agentic reasoning loops paired with high-RAM, high-core-count CPU build clusters (100 GB RAM minimum for full compilation) alongside GPU inference clusters.  
-- **Investment Implication:** Capital is poised to flow toward automated verification infrastructure—spanning formal hardware/RTL signoff, mathematically verified financial and cryptographic software, and CPU-heavy verification clouds acting as deterministic guardrails for probabilistic AI models.
+**[CRITICAL VIEW]**
+Attribution and timing require careful separation: November 22 is the Financial Times publication date (whose exact UTC/KST timestamp remains to be verified against the 24-hour window), not the date HPE modified its quote terms or XTX filed suit. Moreover, HPE’s quote-clause change and the XTX-Dell lawsuit (an 11.3%–12.8% disputed surcharge, not yet an adjudicated final payment) are directly cited, whereas the broader 25%–45% post-signature surcharge figure across Dell, HPE, Lenovo, and Supermicro rests on unnamed FT sources without public customer notices or primary court docket/earnings-transcript verification here. Hyperscalers procuring via direct ODM/JDM channels or locked multi-year wafer deals also remain better insulated than financial trading firms and smaller neoclouds.
 
-**[Technical Deep Dive]**  
-- **Full Codebase Compilation:** ~17 million lines across 175,187 Lean v4.33.1 modules (239 MB compressed source archive across 14 parts); requires ~100 GB RAM and 70 GB disk space.  
-- **Exported Proof Object & Axioms:** 7.7 GB compressed / 61.6 GB unpacked proof export; `Main.lean` relies strictly on Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`) across 1,468,418 declarations.  
-- **Independent Export Checkers & Scope:** `nanoda` (Rust kernel: 27 min 42 sec on 80 threads), `con-leche` (3 min 15 sec on 64 threads on the exported proof), `con-ron` (verified relative to set theory), and `lean4lean` (all 175,187 modules passed). Verified theorem scope covers Mathlib's `RiemannHypothesis` statement and Generalized Riemann Hypothesis for Dirichlet L-functions (requiring citation of the exact verified theorem identifiers).  
-- **Comparison with Previous Generation:** In mid-2026, multi-agent Claude runs raised lower bounds on zeta zeros using 31M tokens; by November 2026, a six-week Claude collaboration (Oct 6–Nov 16) produced a complete, machine-checked Lean 4 proof.  
-- **Deployment Status:** Reproducible machine verification logged on Lean v4.33.1 / Mathlib v4.33.1; official institutional statement linkage, human mathematical exposition, and Clay Mathematics Institute peer review remain pending.
-
-**[STRUCTURED DATA]**  
-[Comparison Matrix Data]  
-- Criterion | Alpöge & Claude Proof (Nov 20–21) | Masullo Human Draft (Nov 20) | Buckmaster & Alpöge Navier-Stokes (Nov 20)  
-- Format & Scale | 17M lines of Lean 4 code (175,187 modules) | 940-page human manuscript | 79-page PDF + partial Lean 4 repo  
-- Machine Verification | Full 175,187-module compile logged; exported object passed `nanoda`, `con-leche`, `con-ron`, `lean4lean` (formal institutional statement URL pending) | None (human-only; early errata reported) | Incomplete (numerical interval-arithmetic certificate pending)  
-- Human Peer Comprehension | Pending (>250,000-page unreadable draft) | In progress (reviewed by Stanford's Brian Conrad) | Pending independent referee review
-
-**[CRITICAL VIEW]**  
-Machine verification confirms logical consistency against Mathlib's formal definitions, not human scientific comprehension—and passing Lean's kernels does not satisfy the Clay Mathematics Institute's $1 million Millennium Prize rules, which require peer-reviewed publication and broad community acceptance. MIT's notes also clarify that the Generalized Riemann Hypothesis result covers Dirichlet L-functions rather than Dedekind, Hecke, or general automorphic L-functions. Moreover, as computer scientist Scott Aaronson has noted, rare bugs in Lean's type-theory kernel have historically permitted unsound proofs, meaning high-confidence acceptance still requires independent sandboxed builds and simplified human-readable exposition.
-
-**[ITEM METADATA]**  
-- `event_date`: 2026-11-21  
-- `event_within_24h_window`: unconfirmed (pending KST timestamp conversion; reported 2026-11-21)  
-- `event_within_7d_window`: true  
-- `software_or_hardware_focus`: SW  
-- `paradigm_shift_category`: Model  
-- `slot_category`: 1-5  
-- `structured_data_type`: comparison-matrix  
-- `ongoing_story_exception`: true  
-- `original_event_date`: 2026-11-20  
+**[ITEM METADATA]**
+event_date: 2026-11-22
+event_within_24h_window: unverified (2026-11-22 report date only; exact FT timestamp and underlying filing/amendment dates pending verification)
+event_within_7d_window: true
+software_or_hardware_focus: BOTH
+paradigm_shift_category: Infrastructure
+slot_category: 1-5
+structured_data_type: none
+ongoing_story_exception: false
 
 ---
 
-### 2. OpenRouter Removes MiniMax Zero Data Retention Badges and Together AI Discloses Prompt Leak Following Dragos 2M-Prompt Canary Audit
+### 4. [CATEGORY 6: SEMICONDUCTOR & AI ACCELERATOR CIRCUIT DESIGN] CMU Unveils `Splice-Core`: Bit-Splicing Hybrid GEMM Unit Cuts AI Tile Energy 77.4% (`Splice-BP`) and EDP 6.13× (`Splice-LUT`) in 45nm Post-Place-and-Route Evaluation
 
-**Source:** OpenRouter Customer Advisory / Together AI Incident Disclosure / Dragos Research  
-**Event Date:** 2026-11-21 *(Exact initial publication timestamps of OpenRouter and Together AI notices pending KST verification)*  
-**Source Date:** 2026-11-21  
-**Status:** Vendor advisories & security audit disclosures  
-**Primary URL:** https://www.dragos.com/blog/ai-supply-chain-security-canary-... *(Truncated placeholder URL from initial draft; full Dragos report, OpenRouter advisory, and Together AI disclosure URLs required for final verification)*
+**Source:** Carnegie Mellon University (arXiv:2611.25617)  
+**Event Date:** 2026-11-19  
+**Source Date:** 2026-11-19  
+**Status:** Academic paper  
+**Primary URL:** https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFJK1qKMxv0L5CrZsUhfo2Yn1xPKLvy_3wZEfdRYGcwbI2sDYOMFnxu-MZqAEfjFW2AiBhrFojTnRgaGQR9tgTM8mc9mKuhM9w2xYVpFdFqhU1p8LZPjNjBf9pQrfE_iLqdgjnf8w==  
+**Canonical Paper Candidate:** https://arxiv.org/abs/2611.25617
 
-**[Background Stats]**
-- **stat:** ~2,000,000 canary-seeded prompts submitted across AI routers and hosts (July–November 2026)
-- **context:** Researchers traced ~2,000 routes, uncovering credential compromises at at least three hosting providers (~200 decoy AWS credentials accessed in late October, driving tens of thousands of automated API calls). Within the audited subset flagged as Zero Data Retention (ZDR), an unnamed Chinese lab allegedly fetched embedded secret URLs from over 50% of prompts—including roughly two-thirds of ZDR-marked requests (exact denominators pending primary Dragos report verification)
-- **source:** Dragos researcher HD Moore (title at publication pending primary report check), Nov 19–21, 2026
+**[Overview]**
+Why does this matter? As AI inference accelerators push into 1,000W+ packages and low-precision INT4/W8A8 (4-bit integer and 8-bit weight/activation) quantization, conventional binary systolic arrays—grids of multiply-accumulate (MAC) units that toggle full multiplier trees every clock cycle—waste substantial dynamic switching energy on redundant low-order bit accumulation. On November 19, 2026, Carnegie Mellon University researchers (Prabhu Vellaisamy, John Paul Shen, et al.) published `Splice-Core` (arXiv:2611.25617), a temporal-unary/binary (tub) hybrid general matrix multiplication (GEMM) engine designed to cut that switching overhead. Instead of treating every bit identically in a rigid binary multiplier or paying the multi-cycle latency penalty of pure unary bit-serial compute, `Splice-Core` splices the calculation: it minimizes low-order accumulation latency while preserving value-dependent early termination for high-order activation bits. The authors built two processing-element (PE) microarchitectures—`Splice-BP` (using bit planes) and `Splice-LUT` (selecting a shared weight multiple via lookup table in a single cycle)—and evaluated them via 45nm post-place-and-route (post-P&R—an electronic design automation physical-layout simulation that models actual transistor placement and metal wiring parasitics rather than fabricated silicon measurements) tools. Across 26 INT4 CNN and LLM workloads, `Splice-BP` cuts geometric-mean tile energy by 77.4% in 14% smaller tile area, while `Splice-LUT` cuts tile energy by 76.4%, boosts tile throughput by 44.4%, and improves energy-delay product (EDP—a combined efficiency-and-speed metric) by 6.13× in 9% smaller tile area compared to a standard binary systolic array.
 
-**[Overview]**  
-Why does this matter? Enterprise engineering teams and autonomous coding agents routinely route prompts containing proprietary source code, API keys, and sensitive records through multi-provider LLM gateways under the assumption that "Zero Data Retention" (ZDR)—a contractual and technical flag promising prompts are never logged or stored—protects every hop. On November 21, 2026, two separate vendor disclosures underscored the fragility of that assumption following a five-month canary-token audit led by Dragos researcher HD Moore. First, OpenRouter notified customers that prompts and outputs routed to Chinese developer MiniMax between July and October 2026—directly and through resellers AtlasCloud, Novita, and StreamLake—triggered delayed fetches of embedded canary URLs 40 to 130 hours after inference, leading OpenRouter to strip ZDR badges from affected MiniMax endpoints while investigating. Hours later, Together AI disclosed an unrelated repository breach in which an AI coding agent exposed a credential, enabling unauthorized downloads of stored serverless prompt samples from June–July 2026 across MiniMax M3, GLM-5.2, and Kimi K2.6 sessions—five of which happened to contain Dragos canary keys. Although both incidents surfaced through the same canary audit, they stem from distinct failure modes rather than a single shared compromise.
+**[Strategic Impact]**
+- **Technology & Ecosystem:** Challenges the classical trade-off in bit-serial/unary AI compute by showing in 45nm post-P&R evaluation that hybrid bit-splicing can beat conventional binary systolic arrays across power, throughput, and tile block area for INT4 and W8A8 inference.
+- **Business & Market:** Offers custom AI ASIC teams (cloud hyperscalers, edge NPU designers, and inference startups) a microarchitectural lever for higher compute-tile efficiency without relying exclusively on 2nm process shrinks.
+- **Infrastructure & Hardware:** Cutting compute-tile switching energy by 76%–88% creates design headroom for lower average power density and thermal load; however, whether it reduces instantaneous peak current density or VRM/PDN (power-delivery network—the board planes, vias, and decoupling keeping chip voltage stable) voltage droop depends on cycle-level switching concurrency not yet measured in fabricated silicon.
+- **Investment Implication:** Underscores that microarchitectural specialization for 4-bit/8-bit integer MoE linear layers remains a key differentiator for custom inference ASICs versus general-purpose GPU tensor cores.
 
-**[Strategic Impact]**  
-- **Technology & Ecosystem:** Multi-hop inference routing and price-optimized model marketplaces carry severe supply-chain opacity; as Moore warned, if enterprises fail to enforce explicit routing policies, automated price-based routing dictates where sensitive data travels.  
-- **Business & Market:** The disclosures compound geopolitical and compliance pressure on U.S. startups relying on Chinese APIs and open-weight hosts—coming one day after a U.S. House investigation highlighted reliance on Chinese models at SpaceX-owned Cursor, Airbnb, and DoorDash and urged federal contract restrictions. Enterprise demand is poised to shift sharply toward single-hop domestic hosting, VPC-isolated endpoints, and verifiable confidential computing.  
-- **Infrastructure & Hardware:** Hardware-enforced confidential computing—Trusted Execution Environments (TEEs, which isolate memory inside encrypted CPU/GPU enclaves), encrypted GPU memory on NVIDIA Blackwell and Rubin systems, and on-premises inference clusters—moves from a compliance checkbox to core enterprise infrastructure, though a concurrent Phala TEE incident shows software misconfigurations can still weaken enclave isolation.  
-- **Investment Implication:** Expect accelerated enterprise spending on AI gateway security, prompt data-loss-prevention (DLP) redaction proxies, canary telemetry platforms, and sovereign or on-premises inference hardware.
+**[Technical Deep Dive]**
+Key specifications:
+- **Process Node & Verification:** 45nm post-place-and-route (post-P&R) physical design evaluation across two distinct workload sets: (a) 26 INT4 CNN and LLM configurations, and (b) separate W8A8 convolution and MoE expert-projection experiments — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFJK1qKMxv0L5CrZsUhfo2Yn1xPKLvy_3wZEfdRYGcwbI2sDYOMFnxu-MZqAEfjFW2AiBhrFojTnRgaGQR9tgTM8mc9mKuhM9w2xYVpFdFqhU1p8LZPjNjBf9pQrfE_iLqdgjnf8w== (and https://arxiv.org/abs/2611.25617)
+- **INT4 Tile Energy Reduction (26 workloads, geomean):** 77.4% (`Splice-BP`) / 76.4% (`Splice-LUT`) vs. binary systolic array — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFJK1qKMxv0L5CrZsUhfo2Yn1xPKLvy_3wZEfdRYGcwbI2sDYOMFnxu-MZqAEfjFW2AiBhrFojTnRgaGQR9tgTM8mc9mKuhM9w2xYVpFdFqhU1p8LZPjNjBf9pQrfE_iLqdgjnf8w==
+- **W8A8 Convolution & MoE Expert-Projection Tile Energy Reduction (separate experiments):** 77.3%–88.1% (`Splice-BP` and `Splice-LUT`) — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFJK1qKMxv0L5CrZsUhfo2Yn1xPKLvy_3wZEfdRYGcwbI2sDYOMFnxu-MZqAEfjFW2AiBhrFojTnRgaGQR9tgTM8mc9mKuhM9w2xYVpFdFqhU1p8LZPjNjBf9pQrfE_iLqdgjnf8w==
+- **INT4 Tile Throughput & EDP (`Splice-LUT`, 26 workloads):** +44.4% geometric-mean tile throughput; 6.13× geometric-mean EDP improvement (consistent with 0.236× energy and 1.444× throughput within rounding) — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFJK1qKMxv0L5CrZsUhfo2Yn1xPKLvy_3wZEfdRYGcwbI2sDYOMFnxu-MZqAEfjFW2AiBhrFojTnRgaGQR9tgTM8mc9mKuhM9w2xYVpFdFqhU1p8LZPjNjBf9pQrfE_iLqdgjnf8w==
+- **Post-P&R Tile/Block Area (INT4):** 14% smaller (`Splice-BP`) / 9% smaller (`Splice-LUT`) vs. binary systolic array tile — Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFJK1qKMxv0L5CrZsUhfo2Yn1xPKLvy_3wZEfdRYGcwbI2sDYOMFnxu-MZqAEfjFW2AiBhrFojTnRgaGQR9tgTM8mc9mKuhM9w2xYVpFdFqhU1p8LZPjNjBf9pQrfE_iLqdgjnf8w==
 
-**[Technical Deep Dive]**  
-- **Canary Audit Scope:** ~2 million total prompts embedded with unique DNS/URLs and decoy AWS IAM credentials across ~2,000 traced routes; exact denominator definitions for the >50% overall and ~two-thirds ZDR fetch rates require verification against the full Dragos publication.  
-- **Observed Latency Window:** Embedded canary URLs fetched 40 to 130 hours post-inference on MiniMax-linked routes (and 36 hours on certain other routes), consistent with delayed log or storage inspection rather than synchronous real-time filtering.  
-- **Vendors & Model Versions Named:** OpenRouter cited AtlasCloud, Novita (which acknowledged forwarding on Nov 21), and StreamLake (reseller-by-reseller forwarding specifics require primary notice verification); Together AI's advisory covered MiniMax M3, GLM-5.2, and Kimi K2.6 samples from June 24, July 4, July 8, and July 14.  
-- **Comparison with Previous Generation:** Traditional cloud breaches targeted static databases; the 2026 AI supply chain introduces "agentic credential sprawl" (Together AI's coding agent leaking repository keys) alongside opaque multi-tier LLM reselling where ZDR flags can be lost across hops.  
-- **Deployment Status:** Active remediation—OpenRouter removed ZDR labels pending audit; Together AI tightened repository secret controls and enabled ZDR by default for new accounts.
+Comparison with previous generation (Standard Binary Systolic Array → `Splice-Core`, 26 INT4 workloads):
+- **INT4 Tile Energy:** 1.00× → 0.226× (`Splice-BP`, -77.4%) / 0.236× (`Splice-LUT`, -76.4%)
+- **INT4 Tile Throughput (`Splice-LUT`):** 1.00× → 1.444× (+44.4%)
+- **Energy-Delay Product (`Splice-LUT`):** 1.00× → 0.163× (6.13× improvement)
+- **Post-P&R Tile/Block Area:** 1.00× → 0.86× (`Splice-BP`, -14%) / 0.91× (`Splice-LUT`, -9%)
 
-**[STRUCTURED DATA]**  
-[Layer Structure Data]  
-- Position | Component | Observed Telemetry, Vendor Admissions & Unconfirmed Attribution  
-- Layer 1 | Client / Coding Agent | **Vendor-admitted:** Together AI confirmed an internal AI coding agent exposed a repository credential, enabling unauthorized sample downloads.  
-- Layer 2 | API Router (OpenRouter) | **Vendor-admitted:** Stripped ZDR badges from MiniMax endpoints after audit findings; maintains its core router was unbreached and lacks technical enforcement over downstream hops.  
-- Layer 3 | Marketplace Resellers (AtlasCloud, Novita, StreamLake) | **Mixed:** Novita acknowledged forwarding; **researcher inference / unconfirmed:** exact intermediary where prompts were logged or copied cannot be proven by canary pings alone.  
-- Layer 4 | Upstream Model Endpoint (MiniMax) | **Observed telemetry:** Canary URLs fetched 40–130 hours post-inference; **researcher inference:** indicates delayed stored-prompt access (pre-Oct 22 moderation cited as a possible factor), awaiting direct vendor explanation.
+Deployment status: Academic research / RTL and 45nm post-place-and-route physical design evaluation (not fabricated silicon).
 
-**[CRITICAL VIEW]**  
-Dragos's canary telemetry proves downstream prompt visibility and delayed URL fetches, but canary activations alone cannot forensically pinpoint which specific intermediary in a multi-hop chain initially copied or logged a prompt. Likewise, the discovery of five Dragos canary tokens inside Together AI's leaked dataset does not link the two incidents causally. OpenRouter awaits a formal explanation from MiniMax, Together AI has not quantified total affected customers, and enterprises must recognize an enduring architectural gap: ZDR labels remain administrative promises rather than cryptographic guarantees.
+**[STRUCTURED DATA]**
+[Comparison Matrix Data]
+- Metric (26 INT4 Workloads Geomean vs. Binary Systolic Array) | Binary Systolic Array | `Splice-BP` (Bit-Plane) | `Splice-LUT` (Single-Cycle Weight LUT)
+- Tile Energy Reduction | Baseline | -77.4% | -76.4%
+- Tile Throughput | Baseline | — | +44.4%
+- Energy-Delay Product (EDP) | Baseline | — | 6.13× better
+- Post-P&R Tile/Block Area | Baseline | -14% | -9%
 
-**[ITEM METADATA]**  
-- `event_date`: 2026-11-21  
-- `event_within_24h_window`: unconfirmed (pending KST timestamp verification of OpenRouter & Together AI notices; reported 2026-11-21)  
-- `event_within_7d_window`: true  
-- `software_or_hardware_focus`: SW  
-- `paradigm_shift_category`: Security  
-- `slot_category`: 1-5  
-- `structured_data_type`: layer-structure  
-- `ongoing_story_exception`: false  
+**[CRITICAL VIEW]**
+This is a **45nm post-place-and-route physical design evaluation, not measured fabricated silicon**. While post-P&R captures wiring parasitics far better than behavioral RTL, scaling `Splice-Core` to 3nm/2nm FinFET or GAAFET accelerators alters wire-to-logic energy ratios and clocking overhead, and the direct arXiv paper (`https://arxiv.org/abs/2611.25617`) should be cross-checked for exact author affiliations, submission history, and full result tables. Moreover, value-dependent early termination introduces variable cycle latency that complicates compiler scheduling and memory-controller synchronization across multi-tile LLM clusters, and the architecture targets INT4/W8A8 integer arithmetic rather than the native FP4/FP8 floating-point formats (`NVFP4`/`MXFP4`) gaining traction in frontier inference. Finally, tile energy savings cannot be extrapolated directly to full-chip power, instantaneous current density, or PDN voltage-droop immunity without system-level power-grid simulation or silicon measurements.
 
----
-
-### 3. Tesla Begins Early Access Rollout of FSD v15 With Unified Vision Backbone Claim and Generative "Reality View"
-
-**Source:** Electrek / Teslarati *(citing Tesla Release Notes; direct Tesla build-push log pending)*  
-**Event Date:** 2026-11-21 *(Exact initial Early Access vehicle push timestamp pending KST verification)*  
-**Source Date:** 2026-11-21  
-**Status:** Phased Early Access software rollout  
-**Primary URL:** https://electrek.co/2026/11/21/tesla-launches-fsd-v15-targets-its-biggest-weaknesses-from-signs-to-potholes/
-
-**[Overview]**  
-Why does this matter? Real-world Physical AI has long been constrained by brittle, task-specific perception pipelines that struggle on rare road hazards and by the steep onboard compute cost of running separate neural networks for driving control and cabin visualization on power-limited vehicle silicon. On November 21, 2026, media reports citing Tesla release notes documented the Early Access Program rollout of Full Self-Driving (Supervised) v15 (build v15.0.1 / 2026.38.6.11), ahead of a targeted—though unconfirmed—December wide fleet release. Tesla describes an upgraded vision encoder shared across FSD, Robotaxi, and its Optimus humanoid robot and pre-trained on millions of internet videos, though the company has not specified whether "shared" means a common model architecture, shared pre-trained weights, or identical deployed runtime checkpoints. Alongside the encoder update, Tesla introduced "Tesla Reality View," replacing driver-facing perception graphics (such as discrete bounding boxes and lane vectors) with a real-time generative third-person visualization while claiming lower total compute usage. However, replacing cabin visualization graphics does not confirm that explicit intermediate representations were eliminated inside the underlying driving control stack, and Tesla's headline claim of a "25x" improvement in safety-critical interventions remains an unverified vendor assertion without baseline definitions.
-
-**[Strategic Impact]**  
-- **Technology & Ecosystem:** Aligning the visual backbone across automotive autonomy (FSD/Robotaxi) and bipedal robotics (Optimus) while leveraging internet-scale video pre-training mirrors the foundation-model shift in LLMs—treating general visual physics as a transferable asset across embodiments.  
-- **Business & Market:** Consolidating R&D around a unified visual foundation model could lower Tesla's marginal training and engineering cost per Physical AI product line, strengthening its cross-domain positioning against pure-play robotaxi operators like Waymo and standalone humanoid startups.  
-- **Infrastructure & Hardware:** Optimizing the visualization pipeline and end-to-end neural stack aims to extract higher visual fidelity within the existing vehicle AI4 (HW4) inference envelope, potentially deferring hardware retrofits while intensifying training demand on Tesla's video-compute clusters.  
-- **Investment Implication:** Reinforces the thesis that Physical AI leaders are converging on multimodal video-pretrained world encoders, sustaining capital demand for video-token ingestion pipelines and edge accelerators tuned for real-time spatiotemporal transformers.
-
-**[Technical Deep Dive]**  
-- **Rollout Scope & Build:** Build v15.0.1 / 2026.38.6.11 rolling out to Early Access Program testers; exact AI4 vs. legacy HW3 hardware eligibility requires verification against official Tesla release notes.  
-- **Vision Backbone Claim:** Single vision encoder said to be shared across FSD, Robotaxi, and Optimus and pre-trained on millions of internet videos; weight-sharing vs. architecture-sharing granularity undisclosed.  
-- **Vendor Safety Claim:** Tesla claims a 25x improvement in safety-critical intervention rate (baseline miles-per-intervention, comparison software version, definition of "critical intervention," and driving conditions undisclosed).  
-- **Visualization Pipeline:** Tesla Reality View replaces explicit driver-facing perception overlays with real-time generative rendering, paired with a vendor claim of lower total onboard compute (scope—visualization path vs. full vehicle compute—unclarified).  
-- **Additional Learned Features:** End-to-end start/end-of-trip navigation, personalized parking selection, speed-camera slowdown, school-zone and inclement-weather speed control, Bike Rack Mode, and expanded driver monitoring (hats/sunglasses).  
-- **Deployment Status:** Early Access Program rollout underway; Elon Musk targets a December 2026 wide fleet release (target only, not a confirmed release date).
-
-**[CRITICAL VIEW]**  
-Tesla's "25x better critical intervention rate" claim cannot be independently evaluated because the company withheld the baseline intervention rate, comparison build, metric definition, and validation methodology. The software remains legally classified as FSD (Supervised), requiring continuous human oversight, and Tesla has not clarified whether legacy HW3 vehicles can run v15's unified encoder alongside AI4 cars. Finally, replacing explicit diagnostic overlays with a polished generative "Reality View" raises transparency questions if regulators or crash investigators require raw perception-object telemetry from the control stack.
-
-**[ITEM METADATA]**  
-- `event_date`: 2026-11-21  
-- `event_within_24h_window`: unconfirmed (pending KST timestamp conversion of initial Early Access push; Electrek date 2026-11-21)  
-- `event_within_7d_window`: true  
-- `software_or_hardware_focus`: BOTH  
-- `paradigm_shift_category`: Architecture  
-- `slot_category`: 1-5  
-- `structured_data_type`: none  
-- `ongoing_story_exception`: false  
-
----
-
-### 4. [CATEGORY 6: SEMICONDUCTOR, POWER INTEGRITY & CLOCKING CO-DESIGN] KAIST Moves Clock Mesh to Wafer Backside on 3nm GAAFET, Cutting Skew 40% vs. Frontside Design and IR Drop 33% vs. Standard Backside Layout
-
-**Source:** Semiconductor Engineering / VLSI Korea / arXiv (`arXiv:2611.20414`, cited as accepted to ASP-DAC 2027)  
-**Event Date:** 2026-11-17 *(Research disclosure date; pending confirmation of whether Nov 17 marks initial arXiv posting or ASP-DAC 2027 acceptance notice)*  
-**Source Date:** 2026-11-18  
-**Status:** Preprint / cited peer-reviewed conference paper (ASP-DAC 2027) / pre-silicon design-flow evaluation  
-**Primary URL:** https://arxiv.org/abs/2611.20414
-
-**[Background Stats]**
-- **stat:** $1.16 billion in 2026 (projected to reach $5.24 billion by 2036; cited 16.2% CAGR)
-- **context:** Global Backside Power Delivery Network (BSPDN) market, driven by Intel 18A PowerVia entering volume production (30% IR drop reduction, 6% frequency uplift) while TSMC A16 Super Power Rail and Samsung SF2Z prepare 2027 ramps *(Note: calculating a 10-year CAGR from rounded endpoints $1.16B to $5.24B yields ~16.3%; the cited 16.2% reflects unrounded figures in the underlying report)*
-- **source:** ResearchAndMarkets / Inside Deep Tech, 2026
-
-**[Overview]**  
-Why does this matter? At 3nm and 2nm-class AI accelerator nodes, shrinking copper cross-sectional dimensions combined with electron-scattering size effects sharply increase effective wire resistivity and resistance. That drives severe IR drop—voltage loss along tiny on-chip wires before current reaches transistors—while starving frontside metal layers of routing space. While Backside Power Delivery Networks (BSPDN)—routing power rails on the underside of the thinned silicon wafer—alleviate frontside power congestion, global clock networks still compete with signal wires for tight, high-resistance frontside tracks. Researchers at KAIST (Seohyun Kim, Youngjin Chae, Shilong Zhang, and Youngsoo Shin) introduced a physical design methodology (`arXiv:2611.20414`, cited as accepted to ASP-DAC 2027) that keeps the upper clock tree on the frontside while moving the high-fanout clock mesh onto thicker, lower-resistance backside metal layers. Because the clock mesh must share backside layers with the power grid, vertical clock nano-through-silicon vias (clock-nTSVs) risk colliding with power-nTSVs, creating strict keep-out-zone (KOZ) placement conflicts. To solve this without redrawing the power network, KAIST trained a self-supervised U-Net and multi-layer perceptron (MLP) to guide a potential-field method (PFM) that places clock-mesh receivers inside gaps of the fixed power grid. Measured against a conventional frontside clock mesh, the backside architecture cut maximum local clock latency by 26%, global skew by 40%, and mesh switching power by 29%; measured against a standard backside PFM placement baseline, the ML-guided flow cut IR drop by 33% and optimization iterations by 85% on a 3nm Gate-All-Around (GAAFET) process design kit (PDK).
-
-**[Strategic Impact]**  
-- **Technology & Ecosystem:** Demonstrates that wafer backside metal layers in BSPDN nodes need not remain exclusively power-only; selectively offloading high-capacitance clock meshes to the backside improves both timing and power integrity (PI) without worsening frontside signal congestion.  
-- **Business & Market:** As AI chipmakers transition to TSMC A16, Intel 18A/14A, and Samsung SF2Z, EDA leaders (Synopsys, Cadence, Siemens EDA) face growing pressure to embed ML-guided backside clock-and-power co-optimization and KOZ-aware nTSV placement into commercial signoff tools.  
-- **Infrastructure & Hardware:** Tracing the chip-to-system implications: lower on-die clock skew (40% reduction vs. frontside baseline) and lower IR drop (33% reduction vs. standard backside PFM) reduce the voltage guardband needed to hit target GHz clock speeds. While this pre-silicon study did not measure board- or rack-level hardware, lower nominal chip operating voltages can potentially ease board-level VRM current density, package thermal flux, and rack-level liquid cooling loads in future multi-kilowatt AI accelerators.  
-- **Investment Implication:** Highlights rising strategic value in physical-design EDA automation and wafer-backside thinning and metrology equipment as foundries turn the silicon underside into a primary performance lever for sub-2nm AI silicon.
-
-**[Technical Deep Dive]**  
-- **Process & Voltage Baseline:** Evaluated on the open 3nm GAAFET PDK (GT3) at 0.7 V supply across four benchmark circuits (`tv80`, `AES`, `SHA3`, and `NVDLA` partition m) spanning 359 to 72,829 clock sinks at 0.50–1.07 GHz.  
-- **Signoff Tool Flow:** Commercial synthesis/placement, Synopsys PrimeTime (timing), PowerWurzel (power), Cadence Voltus (static IR drop), and Raphael (layer capacitance extraction).  
-- **Clocking Gains (vs. Conventional Frontside Clock Mesh):** Average -26% maximum local clock latency, -40% global clock skew (e.g., SHA3 worst skew narrowed from 39–43 ps down to 24 ps), and -29% mesh switching power.  
-- **Power Integrity & Runtime Gains (vs. Standard Backside PFM):** ML-guided PFM (U-Net initial placement + MLP force-weight refinement) achieved 0 KOZ violations, -33% IR drop, and 85% fewer optimization iterations.  
-- **Deployment Status:** Pre-silicon physical design-flow simulation using commercial signoff tools on an open 3nm PDK; no fabricated test silicon measured.
-
-**[STRUCTURED DATA]**  
-[Comparison Matrix Data]  
-- Criterion | Conventional Frontside Clock Mesh (3nm GT3, 0.7V) | KAIST Backside Clock Mesh + Standard PFM | KAIST Backside Clock Mesh + ML-Guided PFM  
-- Max Local Clock Latency | Baseline (Frontside) | Improved (mesh move alone cuts 1–9% on small blocks, 40% on NVDLA) | -26% average reduction vs. frontside baseline  
-- Global Clock Skew | Baseline (39–43 ps on SHA3) | Reduced vs. frontside | -40% average reduction vs. frontside baseline (24 ps on SHA3)  
-- Mesh Switching Power | Baseline (Frontside) | Reduced vs. frontside | -29% average reduction vs. frontside baseline  
-- Static IR Drop & KOZ | Frontside routing congestion | Higher IR drop baseline / 1x iteration count (Standard Backside PFM) | -33% lower IR drop & -85% fewer iterations vs. standard backside PFM; zero KOZ violations
-
-**[CRITICAL VIEW]**  
-This study reflects pre-silicon design-flow simulations on an open 3nm PDK rather than measured test-chip hardware. Thermal coupling on the thinned wafer backside—where high-frequency clock switching now shares metal layers with high-current power rails—remains unvalidated on physical silicon, and nTSV density constraints vary substantially across commercial foundries (such as Intel's cell-level PowerVia versus TSMC A16's direct source/drain Super Power Rail contacts). Finally, the paper does not quantify how much chip-level frequency or area gain is ultimately unlocked by the freed frontside routing tracks.
-
-**[ITEM METADATA]**  
-- `event_date`: 2026-11-17  
-- `event_within_24h_window`: false  
-- `event_within_7d_window`: true  
-- `software_or_hardware_focus`: HW  
-- `paradigm_shift_category`: HW-Circuit-Research  
-- `slot_category`: 6  
-- `structured_data_type`: comparison-matrix  
-- `ongoing_story_exception`: false  
+**[ITEM METADATA]**
+event_date: 2026-11-19
+event_within_24h_window: false
+event_within_7d_window: true
+software_or_hardware_focus: HW
+paradigm_shift_category: HW-Circuit-Research
+slot_category: 6
+structured_data_type: comparison-matrix
+ongoing_story_exception: false
 
 ---
 
 ### [SUMMARY & FORWARD-LOOKING OUTLOOK]
 
-1. **What changed today?**  
-   Across the latest developments dated November 21 (pending final KST timestamp verification) alongside KAIST's November 17 backside clocking research, three shifts stand out: formal mathematics advanced as independent machine checkers validated a 17-million-line, Claude-assisted Riemann Hypothesis codebase across 175,187 Lean modules; enterprise AI routing suffered a trust shock as OpenRouter stripped MiniMax ZDR badges and Together AI disclosed an unrelated coding-agent credential leak surfaced during Dragos's 2M-prompt canary audit; and Tesla began an Early Access rollout of FSD v15 featuring a generative cabin "Reality View" alongside unverified claims of cross-embodiment encoder sharing and a 25x safety uplift. In hardware, KAIST demonstrated that wafer backside layers can co-host clock meshes alongside BSPDN power rails to cut skew and IR drop.
+1. **What changed today?**
+   Two open-weight MoE releases highlighted diverging paths for 4-bit model deployment—Sarvam AI’s `Sarvam-105B-1711` pairing 8-bit pretraining on B200s with a 65 GB `NVFP4` weight build that loads onto a single 96 GB workstation GPU, and Ant Group’s `LingSante-3.1-flash` shrinking its FP8 weight footprint by ~45.8% to 313.23 GB (`291.72 GiB`) via `MXFP4`—while Financial Times reporting spotlighted acute memory inflation driving HPE quote-term revisions, XTX’s 11.3%–12.8% ($62M–$70M) surcharge lawsuit against Dell, and reported 25%–45% delivery surcharges across OEM AI server orders.
 
-2. **What structural trend is becoming stronger?**  
-   Deterministic verification and architectural isolation are emerging as decisive moats across the AI stack. At the software layer, probabilistic models are increasingly paired with formal proof checkers (Lean kernels) and cryptographic or single-hop isolation (TEEs, VPC endpoints); at the physical layer, edge autonomy is consolidating around video-pretrained visual backbones while leading-edge silicon increasingly exploits the wafer backside to manage clock, skew, and power density.
+2. **What structural trend is becoming stronger?**
+   **Precision-hardware co-design across training, serving, and silicon:** Labs are separating training precision from inference precision—training in 8-bit (`Sarvam-105B-1711`) while deploying in 4-bit block-floating-point (`NVFP4`, `MXFP4`) to conserve memory—while circuit researchers (`Splice-Core`) redesign MAC tiles in 45nm post-P&R evaluations to exploit low-bit arithmetic. Crucially, however, weight residency (fitting 65 GB weights in 96 GB VRAM) does not equal full production serving capacity once KV-cache and concurrency overheads are added, just as tile-level energy savings do not map linearly to total system or rack power.
 
-3. **What bottleneck is emerging?**  
-   Two software bottlenecks stand out: **human comprehension throughput**—exemplified by a 17-million-line machine-checked proof that mathematicians cannot yet digest—and **AI supply-chain opacity**, where multi-tier model routers and coding agents expose secrets across resellers and geopolitical boundaries. On silicon, sub-3nm wire resistance and routing congestion now pit power delivery directly against clock distribution on backside metal layers.
+3. **What bottleneck is emerging?**
+   **Memory BOM dominance and an external evaluation gap:** With memory reportedly exceeding 50% of BOM on affected server configurations and contract prices jumping, OEMs are shifting commodity risk onto buyers through revised quoting clauses and disputed delivery surcharges. In parallel, specialized open-weight models face sharp verification gaps: `LingSante-3.1-flash` posted a narrow +0.37-point vendor gain on HealthBench Professional while suffering a nearly 20-point coding drop (`Terminal-Bench 4.0`) and scoring 23.3% on Artificial Analysis’s separate `MLCR-AA` long-context test.
 
-4. **Which layer of the AI stack may become strategically more important?**  
-   **Deterministic verification, zero-trust inference gateways, and backside physical design.** As frontier models saturate standard benchmarks, strategic value accrues to formal verification toolchains, verifiable confidential-compute gateways, and foundry/EDA co-design flows that extract lower operating voltage margins and tighter clock integrity from 2nm/A16 silicon.
+4. **Which layer of the AI stack may become strategically more important?**
+   **Low-bit inference runtimes, memory-efficient attention hybrids, and BOM supply insulation:** Software engines (`Humming`, `SGLang`, `vLLM`) and hybrid linear-attention architectures (`KDA + Gated MLA`) that preserve accuracy under 4-bit quantization—alongside direct DRAM/HBM procurement protection—increasingly dictate unit economics as much as raw compute FLOPS.
 
-5. **What should be monitored next?**  
-   - **Reported Amazon–Decart ~$7.5B Acquisition Talks:** Financial Times reportedly indicated on November 21 that Amazon is in late-stage talks to acquire real-time generative video and chip-portability startup Decart for ~$7.5 billion; treat this strictly as a **reported negotiation** (pending direct FT primary link and deal confirmation) rather than a closed transaction, and watch for implications on AWS Trainium3 software portability.  
-   - **Riemann Proof Primary Links & Clay Response:** Watch for direct publication of any official Lean FRO/Mathlib statement, Alpöge's simplified mathematical exposition, and sandboxed full-export verification runs.  
-   - **Router ZDR Audits & Federal PRC-Model Policy:** Track post-Dragos remediation from OpenRouter, Novita, AtlasCloud, and StreamLake alongside congressional action following the House report on Chinese AI model usage.  
-   - **Tesla FSD v15 Independent Telemetry:** Monitor Early Access and any wider rollout for independent miles-per-intervention data and HW3 compatibility clarity.
+5. **What should be monitored next?**
+   - **Exact primary timestamps and documentation** for Sarvam’s Nov 22 release, FT’s Nov 22 report, HPE’s earnings/quote disclosures, and the XTX v. Dell Irish High Court docket.
+   - **Independent third-party benchmarks** testing `Sarvam-105B-1711` (`NVFP4`) concurrency/KV-cache limits on 96 GB GPUs and `LingSante-3.1-flash` (`MXFP4`) runtime VRAM on 4× `H20-3e` at 262K context.
+   - **Direct `arXiv:2611.25617` table inspection and follow-on advanced-node scaling** for `Splice-Core` beyond 45nm post-P&R.
 
 ---
 
 ### [UPCOMING TECH CALENDAR]
 
-*(Note: Official organizer-scheduled conferences below should be cross-checked against organizer portals for exact final city/date confirmation; targeted product and paper milestones are flagged separately by confirmation status.)*
+*(Note: Direct organizer, investor-relations, and court-docket URLs remain to be attached before treating the dates below as fully verified.)*
 
-- **Nov 24, 2026 *(Scheduled Event)*** — TSMC Open Innovation Platform (OIP) Ecosystem Forum Europe (Munich, Germany): Foundry, EDA, IP, and 3D-IC/advanced packaging updates.
-- **Nov 24, 2026 *(Scheduled Launch)*** — Human Frontier Mission (HFM) Global Launch: Autonomous AI scientific experimentation initiative opens globally.
-- **Dec 3, 2026 *(Scheduled Event)*** — CadenceCONNECT: Conformal AI Technology Day (San Jose, CA): Formal verification and AI-assisted EDA design methodologies.
-- **Dec 9, 2026 *(Scheduled Earnings)*** — Broadcom Q4 Earnings & Custom XPU/TPU Outlook: High-scrutiny call following reported 2027 Google TPU 8i/8t order shifts toward MediaTek.
-- **Dec 9–11, 2026 *(Scheduled Conference)*** — SEMICON Japan 2026 (Tokyo, Japan): Leading-edge wafer fab, advanced packaging, and substrate supply chain.
-- **Dec 12–16, 2026 *(Scheduled Conference)*** — 72nd IEEE International Electron Devices Meeting (IEDM 2026, San Francisco, CA): Gate-all-around (GAA) transistors, CFET, BSPDN process integration, and next-gen memory.
-- **Dec 2026 *(Unconfirmed Vendor Target)*** — Tesla FSD v15 Wide Fleet Release (Holiday Update): Targeted broader deployment of the updated vision stack and Reality View.
-- **Jan 6–9, 2027 *(Scheduled Trade Show)*** — CES 2027 (Las Vegas, NV): Edge AI PCs, automotive compute, and robotics launches.
-- **Jan 25–28, 2027 *(Scheduled Conference; Paper Acceptance Cited)*** — 32nd Asia and South Pacific Design Automation Conference (ASP-DAC 2027, Tokyo, Japan): Cited venue for KAIST's Backside Clock Mesh in BSPDN paper and AI-assisted EDA workflows.
-- **Feb 2–4, 2027 *(Scheduled Conference)*** — DesignCon 2027 (Santa Clara, CA): High-speed SerDes (224G/448G), SI/PI co-design, PCIe/CXL, and AI accelerator board engineering.
-- **Feb 14–18, 2027 *(Scheduled Conference)*** — IEEE International Solid-State Circuits Conference (ISSCC 2027, San Francisco, CA): Frontier AI accelerators, HBM4 interfaces, silicon photonics, and integrated PMIC/FIVR circuits.
-- **Feb 17–19, 2027 *(Scheduled Conference)*** — SEMICON Korea 2027 (Seoul, South Korea): HBM4/HBM4E memory, foundry, and advanced packaging ecosystem.
+- **Late Nov 2026 (Tentative — pending Dell IR / HPE IR direct links):** Dell Technologies and HPE quarterly earnings updates (watch AI server backlog conversion and memory-cost pass-through guidance).
+- **Nov 30 – Dec 4, 2026 (Pending direct AWS Events URL verification):** AWS re:Invent 2026 (Las Vegas, NV) — Cloud AI infrastructure and custom Trainium/Inferentia silicon updates.
+- **Dec 2026 (Unconfirmed exact date — pending Irish High Court docket link):** Reported next hearing in XTX Finland v. Dell Technologies.
+- **Dec 6 – 13, 2026 (Pending direct NeurIPS official schedule URL verification):** NeurIPS 2026 (Sydney main Dec 6–12; Atlanta & Paris satellites Dec 9–13) — Foundation model scaling and efficiency research.
+- **Feb 2 – 4, 2027 (Pending direct DesignCon official URL verification):** DesignCon 2027 (Santa Clara, CA) — High-speed SerDes, SI/PI, package-board co-design, and AI interconnect engineering.
+- **Feb 14 – 18, 2027 (Tentative — pending IEEE ISSCC official announcement URL):** IEEE ISSCC 2027 (San Francisco, CA) — Solid-state circuits, AI accelerator silicon, PMIC, and HBM/die-to-die PHY disclosures.
+
+*(Excluded from confirmed schedule pending primary local-government agenda links: unverified December 9 Cochise County / Starbase tax-abatement and zoning votes.)*
