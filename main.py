@@ -7,9 +7,15 @@ import datetime
 import random
 import html
 import json
+import base64
+from io import BytesIO
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+try:
+    from PIL import Image as PILImage
+except ImportError:
+    PILImage = None
 try:
     from openai import OpenAI
 except ImportError:
@@ -20,7 +26,9 @@ from github_utils import fetch_prompt_from_github
 # 실시간 로그 출력 및 Windows UTF-8 인코딩 설정
 sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
 
-load_dotenv()
+_LOCAL_ENV = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+if os.path.isfile(_LOCAL_ENV):
+    load_dotenv(dotenv_path=_LOCAL_ENV)
 
 KST = datetime.timezone(datetime.timedelta(hours=9))
 
@@ -57,7 +65,7 @@ def clean_old_caches(cache_dir="trial"):
     today_date = now_kst().date()
 
     for filename in os.listdir(cache_dir):
-        if filename.endswith(".txt"):
+        if filename.endswith(".txt") or filename == "hw_visual.json":
             file_path = os.path.join(cache_dir, filename)
             try:
                 mtime = os.path.getmtime(file_path)
@@ -143,42 +151,384 @@ def get_recent_archives(days=7):
         return ""
 
 
-def get_latest_gemini_model(client):
-    try:
-        models = client.models.list()
-        all_names = [m.name for m in models if m.name]
-        bad_keywords = ["nano", "vision", "latest", "customtools", "deep-research",
-                        "live", "tts", "embedding", "imagen", "aqa", "exp", "lite"]
-        flash_models = [
-            n for n in all_names
-            if "gemini" in n.lower() and "flash" in n.lower()
-            and not any(bad in n.lower() for bad in bad_keywords)
-        ]
-        if flash_models:
-            def model_sort_key(model_name):
-                parts = re.findall(r'\d+\.?\d*', model_name)
-                version_parts = []
-                for p in parts:
-                    if '.' in p:
-                        try:
-                            version_parts.extend([int(x) for x in p.split('.')])
-                        except ValueError:
-                            pass
-                    else:
-                        try:
-                            version_parts.append(int(p))
-                        except ValueError:
-                            pass
-                return tuple(version_parts)
+RE_META_SOURCE = re.compile(r'^(?:\*\*|)?Source(?:\*\*|)?:\s*\*?\*?(.+?)(?:\*\*|\s)*$', re.IGNORECASE | re.MULTILINE)
+RE_META_EVENT_DATE = re.compile(r'^(?:\*\*|)?Event Date(?:\*\*|)?:\s*\*?\*?(\d{4}-\d{2}-\d{2})', re.IGNORECASE | re.MULTILINE)
+RE_META_SLOT = re.compile(r'slot_category[^:\n]*:\s*[\*\`\[\s]*(1-5|6)', re.IGNORECASE)
+RE_META_PARADIGM = re.compile(r'paradigm_shift_category[^:\n]*:\s*[\*\`\[\s]*([A-Za-z0-9\-/]+)', re.IGNORECASE)
+RE_META_FOCUS = re.compile(r'software_or_hardware_focus[^:\n]*:\s*[\*\`\[\s]*(SW|HW|BOTH)', re.IGNORECASE)
 
-            flash_models.sort(key=model_sort_key, reverse=True)
-            latest = flash_models[0].replace("models/", "")
-            print(f"Automatically selected Gemini Flash model: {latest}")
-            return latest
-        return "gemini-3.5-flash"
-    except Exception:
-        print("Warning: Gemini model discovery failed, using fallback.")
-        return "gemini-3.5-flash"
+HW_CUTAWAY_KEYWORDS = {
+    "vpd": 4, "vertical power": 4, "bspdn": 4, "backside power": 4,
+    "cowos": 3, "interposer": 3, "chiplet": 3, "hybrid bonding": 3,
+    "3d": 2, "2.5d": 2, "hbm": 2, "rfpcb": 4, "slp": 3, "ai glasses": 3,
+    "800v": 3, "800 v": 3, "rack": 2, "liquid cooling": 2, "cold plate": 3,
+    "fivr": 4, "hybrid": 3, "switched-capacitor": 4, "sc converter": 4,
+    "substrate": 2, "glass core": 3, "cpo": 3, "co-packaged optics": 3,
+    "packaging": 2, "pmic": 3, "dtc": 3, "pdn": 3, "vrm": 2, "pcb": 2,
+}
+
+HW_FOM_SPEC_PATTERNS = {
+    "efficiency": re.compile(r'(?:efficiency|eff\.?)', re.IGNORECASE),
+    "power_density": re.compile(r'(?:power\s*density|current\s*density|volumetric)', re.IGNORECASE),
+    "voltage_conversion": re.compile(r'(?:voltage|conversion|input|output|rail)', re.IGNORECASE),
+    "power_or_current": re.compile(r'(?:power|tdp|current|capacity|rating|watt)', re.IGNORECASE),
+    "frequency": re.compile(r'(?:frequency|switching|f_sw|nyquist)', re.IGNORECASE),
+    "bandwidth_or_rate": re.compile(r'(?:bandwidth|data\s*rate|lane|throughput|serdes|gt/s|tb/s|gb/s)', re.IGNORECASE),
+    "form_factor_or_z": re.compile(r'(?:form\s*factor|package|footprint|z-height|dimension|layer)', re.IGNORECASE),
+    "transient_or_pdn": re.compile(r'(?:droop|transient|impedance|pdn|settle|di/dt)', re.IGNORECASE),
+    "process_node": re.compile(r'(?:process|node|nm|bcd|silicon|gan|sic)', re.IGNORECASE),
+}
+
+
+def parse_articles_metadata(report_text):
+    """Parse structured metadata, URLs, and Technical Deep Dive specs from a 4-article markdown briefing."""
+    articles = []
+    if not report_text:
+        return articles
+
+    blocks = RE_ARTICLE_SPLIT.split(report_text)
+    idx = 0
+    for block in blocks:
+        lines = block.strip().split('\n')
+        if not lines:
+            continue
+        first_line = lines[0].strip()
+        if not RE_ARTICLE_HEADER.match(first_line):
+            continue
+        if "Executive Summary" in first_line or "Summary & Forward-Looking" in first_line:
+            continue
+
+        idx += 1
+        title = RE_ARTICLE_HEADER.sub('', first_line).strip()
+        source_m = RE_META_SOURCE.search(block)
+        date_m = RE_META_EVENT_DATE.search(block)
+        url_m = RE_PRIMARY_URL.search(block)
+        slot_m = RE_META_SLOT.search(block)
+        paradigm_m = RE_META_PARADIGM.search(block)
+        focus_m = RE_META_FOCUS.search(block)
+
+        specs = {}
+        deep_dive_m = re.search(
+            r'#{2,4}\s*\[?Technical Deep Dive\]?.*?\n(.*?)(?=\n#{2,4}\s*\[?(?:STRUCTURED DATA|CRITICAL VIEW|ITEM METADATA)|$)',
+            block,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if deep_dive_m:
+            for raw_line in deep_dive_m.group(1).splitlines():
+                line = raw_line.strip()
+                if not (line.startswith('- ') or line.startswith('* ')):
+                    continue
+                item = line[2:].strip()
+                if item.lower().startswith('source:'):
+                    continue
+                if ':' in item:
+                    k, v = item.split(':', 1)
+                    k_clean = re.sub(r'[*`]', '', k).strip()
+                    v_clean = re.sub(r'\s+', ' ', v).strip()
+                    if k_clean and v_clean and len(k_clean) <= 60:
+                        specs[k_clean] = v_clean
+
+        articles.append({
+            "index": idx,
+            "title": title,
+            "source": source_m.group(1).strip() if source_m else "",
+            "event_date": date_m.group(1).strip() if date_m else "",
+            "primary_url": url_m.group(1).strip().rstrip('.,;') if url_m else "",
+            "slot_category": slot_m.group(1).strip() if slot_m else "",
+            "paradigm_shift_category": paradigm_m.group(1).strip() if paradigm_m else "",
+            "software_or_hardware_focus": focus_m.group(1).upper() if focus_m else "",
+            "specs": specs,
+            "raw_block": block.strip(),
+        })
+    return articles
+
+
+def _classify_fom_bucket(specs_dict):
+    """Map raw Technical Deep Dive spec keys into standardized FoM buckets for cross-paper comparison."""
+    foms = {}
+    for key, val in specs_dict.items():
+        for bucket, pat in HW_FOM_SPEC_PATTERNS.items():
+            if pat.search(key):
+                foms.setdefault(bucket, {})[key] = val
+                break
+    return foms
+
+
+def build_hw_fom_index(data_dir="data", output_path="archive/hw_fom_index.json"):
+    """Build a cumulative JSON index of HW/PMIC/Board specifications across all archived briefings."""
+    entries = []
+    seen = set()
+    if os.path.exists(data_dir):
+        files = sorted(
+            [f for f in os.listdir(data_dir) if RE_ARCHIVE_FILENAME.match(f)],
+            reverse=True,
+        )
+        for fname in files:
+            fpath = os.path.join(data_dir, fname)
+            if os.path.getsize(fpath) < 200:
+                continue
+            date_str = fname.replace(".txt", "")
+            try:
+                with open(fpath, "r", encoding="utf-8") as f:
+                    content = f.read()
+            except OSError:
+                continue
+
+            for art in parse_articles_metadata(content):
+                is_hw = (
+                    art["slot_category"] == "6"
+                    or art["paradigm_shift_category"] in {"HW-Board-System", "HW-Circuit-Research"}
+                    or art["software_or_hardware_focus"] == "HW"
+                )
+                if not is_hw:
+                    continue
+                dedup_key = (date_str, art["title"].lower())
+                if dedup_key in seen:
+                    continue
+                seen.add(dedup_key)
+                entries.append({
+                    "briefing_date": date_str,
+                    "event_date": art["event_date"] or date_str,
+                    "title": art["title"],
+                    "source": art["source"],
+                    "primary_url": art["primary_url"],
+                    "category": art["paradigm_shift_category"] or "HW",
+                    "foms": _classify_fom_bucket(art["specs"]),
+                    "raw_specs": art["specs"],
+                })
+
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    payload = {
+        "updated_at": now_kst().strftime("%Y-%m-%d %H:%M KST"),
+        "count": len(entries),
+        "entries": entries,
+    }
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    return payload
+
+
+def select_hw_visual_candidate(articles_meta):
+    """Select the single best HW article for a Nano Banana 3D physical cutaway illustration."""
+    best_art = None
+    best_score = -1
+    for art in articles_meta or []:
+        is_hw = (
+            art.get("slot_category") == "6"
+            or art.get("paradigm_shift_category") in {"HW-Board-System", "HW-Circuit-Research"}
+            or art.get("software_or_hardware_focus") == "HW"
+        )
+        if not is_hw:
+            continue
+        blob = (art.get("title", "") + "\n" + art.get("raw_block", "")[:1800]).lower()
+        score = 3 if art.get("paradigm_shift_category") == "HW-Circuit-Research" else 1
+        for kw, weight in HW_CUTAWAY_KEYWORDS.items():
+            if kw in blob:
+                score += weight
+        if score > best_score:
+            best_score = score
+            best_art = art
+    return best_art
+
+
+def generate_hw_3d_illustration(
+    g_client,
+    g_api_key,
+    g_model,
+    candidate,
+    today_str,
+    images_dir="archive/images",
+    cache_file="trial/hw_visual.json",
+):
+    """Generate 1 text-free 3D hardware cutaway illustration via Nano Banana 3 (with NB 2.1 fallback)."""
+    if not candidate:
+        return None
+
+    if os.path.exists(cache_file):
+        try:
+            with open(cache_file, "r", encoding="utf-8") as f:
+                cached = json.load(f)
+            rel_path = cached.get("rel_path", "")
+            if cached.get("date") == today_str and rel_path and os.path.exists(rel_path):
+                print(f"✅ Hybrid HW 3D visual loaded from cache: {rel_path}")
+                return cached
+        except Exception:
+            pass
+
+    try:
+        planner_prompt = (
+            "Design a clean, text-free 3D isometric engineering cutaway illustration prompt for the hardware technology below.\n"
+            "Rules:\n"
+            "1. The image MUST contain ZERO text, ZERO letters, ZERO numbers, ZERO labels, ZERO watermarks, and ZERO callout lines.\n"
+            "2. Use a clean warm off-white studio background (#fbfbfa), minimalist modern technical editorial style (Stripe/Apple engineering cutaway aesthetic), "
+            "and soft pastel color coding (warm peach/copper for power delivery, soft blue for high-speed signals/logic, sage green for thermal/substrate, gold/silicon metallic accents).\n"
+            "3. Show physical cross-section layers clearly (e.g., die, micro-bumps, interposer, substrate, PCB planes, VPD underside regulator, or compact RFPCB/SiP stack).\n"
+            "4. Also provide 3–4 numbered English legend items that will be rendered outside the image in HTML.\n\n"
+            f"Article Title: {candidate['title']}\n"
+            f"Article Excerpt:\n{candidate.get('raw_block', '')[:2200]}\n\n"
+            'Return strict JSON with keys: "image_prompt", "figure_title", "caption", "legend" (list of {"num", "label", "detail"}).'
+        )
+        plan_resp = g_client.models.generate_content(
+            model=g_model,
+            contents=planner_prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                temperature=0.3,
+            ),
+        )
+        plan_data = json.loads(plan_resp.text)
+        image_prompt = (
+            plan_data["image_prompt"].strip()
+            + " Strictly no text, no letters, no numbers, no labels, no annotations, clean warm off-white studio background."
+        )
+
+        img_client = genai.Client(
+            api_key=g_api_key,
+            http_options={"api_version": "v1beta", "timeout": 300_000},
+        )
+        used_model = None
+        img_b64 = None
+        last_err = None
+
+        for img_model in ("gemini-nano-banana-3", "gemini-nano-banana-2.1"):
+            try:
+                print(f"🎨 Generating Hybrid HW 3D cutaway via {img_model} (Article {candidate['index']})...")
+                kwargs = {
+                    "model": img_model,
+                    "input": image_prompt,
+                    "response_modalities": ["image"],
+                    "response_format": {"type": "image", "aspect_ratio": "16:9", "image_size": "1K"},
+                }
+                if img_model == "gemini-nano-banana-3":
+                    kwargs["generation_config"] = {"thinking_level": "medium"}
+                interaction = img_client.interactions.create(**kwargs)
+                if interaction.output_image and interaction.output_image.data:
+                    img_b64 = interaction.output_image.data
+                    used_model = img_model
+                    break
+            except Exception as exc:
+                last_err = exc
+                print(f"⚠️ {img_model} failed ({exc}); trying fallback...")
+
+        if not img_b64:
+            print(f"⚠️ Hybrid HW 3D visual skipped (no image returned: {last_err}). Proceeding with code SVG diagrams.")
+            return None
+
+        os.makedirs(images_dir, exist_ok=True)
+        raw_bytes = base64.b64decode(img_b64)
+        base_name = f"{today_str}-art{candidate['index']}"
+        if PILImage is not None:
+            out_path = os.path.join(images_dir, f"{base_name}.webp")
+            with PILImage.open(BytesIO(raw_bytes)) as im:
+                im.convert("RGB").save(out_path, format="WEBP", quality=84, method=6)
+        else:
+            out_path = os.path.join(images_dir, f"{base_name}.png")
+            with open(out_path, "wb") as f:
+                f.write(raw_bytes)
+
+        rel_path = out_path.replace("\\", "/")
+        meta = {
+            "date": today_str,
+            "article_index": candidate["index"],
+            "rel_path": rel_path,
+            "figure_title": plan_data.get("figure_title", "3D Physical Architecture Cutaway"),
+            "caption": plan_data.get("caption", ""),
+            "legend": plan_data.get("legend", [])[:4],
+            "model": used_model,
+        }
+        os.makedirs(os.path.dirname(cache_file) or ".", exist_ok=True)
+        with open(cache_file, "w", encoding="utf-8") as f:
+            json.dump(meta, f, ensure_ascii=False, indent=2)
+        print(f"✅ Hybrid HW 3D visual saved to {rel_path} (Model: {used_model})")
+        return meta
+    except Exception as exc:
+        print(f"⚠️ Hybrid HW 3D visual generation failed ({exc}). Falling back to code-only diagrams.")
+        return None
+
+
+def inject_hw_3d_figure(articles_html, visual_meta, asset_prefix=""):
+    """Inject a generated 3D cutaway figure + HTML legend into the target HW article."""
+    cleaned = articles_html
+    if not visual_meta or not visual_meta.get("rel_path"):
+        return re.sub(r'\s*<!--\s*HW_3D_FIGURE_SLOT\s*-->', '', cleaned)
+
+    target_id = f"art{visual_meta['article_index']}"
+    img_src = html.escape(f"{asset_prefix}{visual_meta['rel_path']}", quote=True)
+    fig_title = html.escape(visual_meta.get("figure_title", "3D Physical Cutaway"))
+    caption = html.escape(visual_meta.get("caption", ""))
+    model_badge = "Nano Banana 3 · 3D Cutaway" if "3" in str(visual_meta.get("model", "")) else "Nano Banana · 3D Cutaway"
+
+    legend_items = []
+    for i, item in enumerate(visual_meta.get("legend", [])[:4], start=1):
+        num = html.escape(str(item.get("num", i)))
+        label = html.escape(str(item.get("label", "")))
+        detail = html.escape(str(item.get("detail", "")))
+        legend_items.append(
+            f'<div class="hw-3d-legend-item">'
+            f'<span class="legend-num">{num}</span>'
+            f'<div><strong>{label}</strong><span>{detail}</span></div>'
+            f'</div>'
+        )
+    legend_html = f'<div class="hw-3d-legend">{"".join(legend_items)}</div>' if legend_items else ""
+
+    figure_html = (
+        f'<figure class="hw-3d-figure">\n'
+        f'  <div class="hw-3d-header">\n'
+        f'    <span class="hw-3d-title">{fig_title}</span>\n'
+        f'    <span class="hw-3d-badge">{model_badge}</span>\n'
+        f'  </div>\n'
+        f'  <div class="hw-3d-stage"><img class="hw-3d-img" src="{img_src}" alt="{fig_title}" loading="lazy"></div>\n'
+        f'  <figcaption class="hw-3d-caption">{caption}</figcaption>\n'
+        f'  {legend_html}\n'
+        f'</figure>'
+    )
+
+    art_pat = re.compile(rf'(<article\b[^>]*\bid="{re.escape(target_id)}"[^>]*>)(.*?)(</article>)', re.DOTALL)
+
+    def _inject_into_article(match):
+        open_tag, body, close_tag = match.group(1), match.group(2), match.group(3)
+        if re.search(r'<!--\s*HW_3D_FIGURE_SLOT\s*-->', body):
+            body = re.sub(r'<!--\s*HW_3D_FIGURE_SLOT\s*-->', figure_html, body, count=1)
+        elif '<h3 class="section-title">2.' in body:
+            body = body.replace('<h3 class="section-title">2.', figure_html + '\n  <h3 class="section-title">2.', 1)
+        else:
+            body = body + '\n' + figure_html
+        return open_tag + body + close_tag
+
+    cleaned = art_pat.sub(_inject_into_article, cleaned, count=1)
+    return re.sub(r'\s*<!--\s*HW_3D_FIGURE_SLOT\s*-->', '', cleaned)
+
+
+def inject_source_links(articles_html, articles_meta):
+    """Safety net: ensure every <article id='artN'> has a clickable .article-source-bar when Primary URL exists."""
+    if not articles_meta:
+        return articles_html
+    by_idx = {a["index"]: a for a in articles_meta}
+
+    def _patch_article(match):
+        art_num = int(match.group(1))
+        full_block = match.group(0)
+        if "article-source-bar" in full_block:
+            return full_block
+        meta = by_idx.get(art_num)
+        if not meta or not meta.get("primary_url"):
+            return full_block
+        safe_url = html.escape(meta["primary_url"], quote=True)
+        safe_src = html.escape(meta.get("source") or "Primary Technical Source")
+        bar = (
+            f'\n  <div class="article-source-bar">'
+            f'<span class="source-name">Source: {safe_src}</span>'
+            f'<a class="source-link-btn" href="{safe_url}" target="_blank" rel="noopener">Read Original Source ↗</a>'
+            f'</div>'
+        )
+        return re.sub(r'(</h2>)', r'\1' + bar, full_block, count=1)
+
+    return re.sub(
+        r'<article\b[^>]*\bid="art(\d+)"[^>]*>.*?</article>',
+        _patch_article,
+        articles_html,
+        flags=re.DOTALL,
+    )
 
 
 @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=2, min=15, max=60), retry_error_callback=return_none_on_error)
@@ -243,6 +593,22 @@ def validate_articles_content(text):
         numbers = [float(n.strip()) for n in data_str.split(',') if n.strip()]
         if len(numbers) > 1 and len(set(numbers)) == 1:
             raise ValueError(f"모든 값이 동일한 무의미한 가짜 차트 데이터 감지: {numbers}. 차트 대신 stat-grid 또는 infographic-block을 사용하십시오.")
+
+    # Interactive diagram tab/panel integrity check
+    for diag_match in re.finditer(r'<div\b[^>]*class="[^"]*interactive-diagram[^"]*"[^>]*>(.*?)(?=<article|</article>|<section|<h3|$)', stripped, re.DOTALL):
+        diag_block = diag_match.group(1)
+        tab_targets = set(re.findall(r'data-panel=["\']([^"\']+)["\']', diag_block))
+        panel_ids = set(re.findall(r'<div\b[^>]*class="[^"]*diagram-panel[^"]*"[^>]*\bid=["\']([^"\']+)["\']', diag_block))
+        if tab_targets and not tab_targets.issubset(panel_ids):
+            raise ValueError(f"인터랙티브 다이어그램 탭 대상 패널 ID가 누락됨: {sorted(tab_targets - panel_ids)}")
+
+    # HW articles (with concept-box) must include at least one visual diagram/chart/stat-grid
+    for art_match in re.finditer(r'<article\b([^>]*)>(.*?)</article>', stripped, re.DOTALL):
+        art_body = art_match.group(2)
+        if 'concept-box' in art_body:
+            has_visual = any(cls in art_body for cls in ('arch-diagram-wrap', 'interactive-diagram', 'chart-container', 'stat-grid'))
+            if not has_visual:
+                raise ValueError("HW 기사(concept-box 포함)에 시각화 블록(arch-diagram-wrap / interactive-diagram / chart-container / stat-grid)이 누락되었습니다.")
 
 
 def _ensure_takeaways_id(articles_html):
@@ -670,9 +1036,13 @@ def assemble_html_document(
     archive_entries=None,
     latest_iso_date=None,
     asset_prefix="",
+    articles_meta=None,
+    hw_visual_meta=None,
 ):
-    """Assemble final static HTML with pre-rendered TOC, chart fallbacks, and archive controls."""
+    """Assemble final static HTML with pre-rendered TOC, source bars, 3D cutaway, chart fallbacks, and archive controls."""
     enhanced_articles = _ensure_takeaways_id(articles_content)
+    enhanced_articles = inject_source_links(enhanced_articles, articles_meta)
+    enhanced_articles = inject_hw_3d_figure(enhanced_articles, hw_visual_meta, asset_prefix=asset_prefix)
     enhanced_articles = inject_chart_fallbacks(enhanced_articles)
     side_nav_items, mobile_nav_options, mobile_nav_pills = build_navigation_html(enhanced_articles)
 
@@ -708,7 +1078,9 @@ def run_grounded_research(client, model_id, system_rules, user_prompt, output_fi
             f"(A) Specialized Image/Editing models (FLUX, Krea, Qwen-Image, Seedream, Midjourney, Recraft, 'Nano Banana' challengers), "
             f"Photoshop/Adobe-disrupting creative/design/motion tools (Claude Motion, generative UI, ComfyUI), and Video/Motion/3D models (Kling, Runway, Luma, Veo, Sora, Wan, Hailuo); "
             f"(B) Frontier LLMs, reasoning/math breakthroughs, and autonomous agents; "
-            f"(C) AI Infrastructure, semiconductors, packaging, and board/system engineering.\n"
+            f"(C) On-Chip PMIC & Power Electronics (Hybrid DC-DC/SC converters, FIVR, DLDO, VPD/DVPD, BSPDN, IEEE ISSCC/CICC/ESSERC/A-SSCC/JSSC/SSC-L/TPEL papers), "
+            f"Hyperscale AI Infrastructure & Board SI/PI (800VDC rack power, 224G/448G SerDes, CPO, CoWoS/packaging, HALT/HASS/NPI), and "
+            f"Edge/Consumer NPU Device Board Engineering (AI TVs, smartphones, AI glasses/XR — SLP/RFPCB/SiP, LPW DRAM/LPDDR6, MIPI/HDMI, mobile PMIC/EMI/thermal).\n"
             f"2. DO NOT focus only on Big Tech (Google, OpenAI, Anthropic, Meta). When a specialized image, design/Photoshop-replacement, video/motion, or open-weight model achieves a major breakthrough or viral workflow impact, you MUST select and highlight it.\n"
             f"3. OVERRIDE PROMPT RULES: Ignore 'abort' commands from the user prompt. Keep searching until you find 4 high-impact, verified items.\n"
             f"4. Write in crisp, accessible, engaging modern business English (Bloomberg / TechCrunch / Ars Technica style). NEVER use inline LaTeX.\n\n"
@@ -753,6 +1125,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", help="GitHub URL for news prompt")
     parser.add_argument("--force-polish", action="store_true", help="Force Phase 4 GPT-6 Luna polishing even if already in clean English")
+    parser.add_argument("--no-images", action="store_true", help="Skip Hybrid Nano Banana 3D HW illustration generation")
     args = parser.parse_args()
 
     g_api_key = os.getenv("GEMINI_API_KEY")
@@ -844,10 +1217,12 @@ def main():
 
         user_trigger = (
             "시스템 지시사항(GLOBAL RULES)에 정의된 형식과 규칙에 따라 지금 바로 구글 검색을 다각도로 수행하여 최신 AI 뉴스 4개를 발굴하고 영문 보고서를 작성하십시오. "
-            "특히 Google, OpenAI, Anthropic, Meta 등 빅테크 거대 LLM 소식에만 편중하지 말고, "
-            "이미지 생성/편집 특화 모델(나노 바나나 대항마, FLUX, Krea, Qwen-Image, Seedream 등), "
-            "포토샵/어도비 생태계를 대체·파괴하는 디자인/모션/UI 특화 도구(Claude Motion 등), "
-            "비디오/모션 생성 특화 모델(Kling, Runway, Luma, Wan, Hailuo, Veo, Sora 등) 및 오픈소스/스타트업의 파급력 있는 최신 발표가 있다면 반드시 적극 발굴하여 주요 기사로 선정하십시오."
+            "기본 슬롯 배분은 2:2(AI 2 : HW 2, 내부 1+1+1+1 구조)입니다: "
+            "[슬롯 1] AI 핵심 모델·특화 생성형 미디어(FLUX, Krea, Qwen-Image, Seedream, Claude Motion, Kling, Runway, Luma, Wan, Hailuo, Veo, Sora 등)·에이전트 돌파구, "
+            "[슬롯 2] AI 생태계·산업·인프라(또는 2번째 주요 모델 발표, 빅테크 LLM에만 편중 금지), "
+            "[슬롯 3] 시스템·보드 HW(최근 7일: 하이퍼스케일 AI 인프라 800VDC·1000A+ PDN·224G/448G SerDes/CPO·CoWoS/HALT/NPI 또는 NPU 기반 AI TV·스마트폰·AI 글래스 보드 SLP/RFPCB/SiP·LPW DRAM/LPDDR6·MIPI/HDMI·모바일 PMIC/EMI/방열), "
+            "[슬롯 4] 온칩 PMIC·회로 IEEE 논문(Hybrid DC-DC/SC, FIVR, DLDO, VPD/DVPD, BSPDN — 최근 14일 ISSCC/CICC/ESSERC/A-SSCC/JSSC/SSC-L/TPEL 등)을 최우선 발굴하되, 해당 논문이 없으면 슬롯 3과 겹치지 않는 교차 HW 축을 배치하십시오. "
+            "단, 수준 높은 2번째 HW 뉴스가 부족할 경우에만 억지로 채우지 말고 3:1로 폴백하십시오."
         )
         initial_result = run_grounded_research(g_client, g_model, phase1_prompt_content, user_trigger, p1_cache_file)
 
@@ -888,8 +1263,10 @@ def main():
                 f"are CURRENT, not future or fictional. "
                 f"Do NOT flag any {current_year} dates as hypothetical or future scenarios. "
                 f"Note: most items must have an event date within the last 24 hours, EXCEPT items whose metadata "
-                f"shows slot_category: 6 (HW-Circuit-Research / academic-research items), which are allowed an event "
-                f"date up to 7 days old (event_within_7d_window: true). Do not flag those items as stale for that reason alone. "
+                f"shows slot_category: 6 — specifically, HW-Board-System industry/board/rack/edge-device items are allowed an event "
+                f"date up to 7 days old (event_within_7d_window: true), and HW-Circuit-Research peer-reviewed IEEE journal/conference "
+                f"papers (e.g., ISSCC, CICC, VLSI, ESSERC, A-SSCC, JSSC, SSC-L, TCAS-I/II, TPEL, APEC, ECCE) are allowed an event "
+                f"date up to 14 days old (event_within_14d_paper_window: true). Do not flag those items as stale for that reason alone. "
                 f"Also EXCEPT items whose metadata shows ongoing_story_exception: true — these cover a major, high-impact "
                 f"story whose original event may be older than 24 hours, but which includes a genuinely new development "
                 f"within the last 24 hours. Do not flag these as stale either; instead verify that the article's focus is "
@@ -962,7 +1339,8 @@ def main():
                         "2. 💡 [품질 보완 제안 적극 반영] 유지되는 기사에 대해서는 피드백의 보완 제안 사항들을 본문에 완벽히 녹여내어 분석의 깊이를 극대화하십시오.\n"
                         "3. 삭제된 빈 슬롯 수만큼, 당신에게 부여된 'Google Search' 툴을 즉각 사용하여 완전히 새로운 고임팩트 AI 뉴스를 직접 발굴하여 대체 작성하십시오. "
                         "일반 슬롯(카테고리 1~5) 대체 시 빅테크 LLM에만 국한하지 말고 이미지 생성/편집 특화 모델(FLUX, Krea, Qwen-Image 등), 포토샵/디자인 대체 크리에이티브 툴(Claude Motion 등), 비디오/모션 특화 모델(Kling, Runway, Luma, Wan 등), 에이전트 및 AI 인프라 뉴스 중 최근 24시간 이내 발생한 파급력 높은 사건을 우선 발굴하십시오. "
-                        "단, 삭제된 항목이 카테고리 6(HW-Circuit-Research, 학술연구/미래 로드맵)이었다면 최근 7일 이내 발표된 논문·컨퍼런스·기술 블로그를 기준으로 발굴하십시오. "
+                        "단, 삭제된 항목이 카테고리 6이었다면 보드·랙·패키징·NPU 디바이스(TV/모바일/AI글래스) 엔지니어링(HW-Board-System, 하이퍼스케일 800VDC/PI/SI 포함)은 최근 7일 이내, "
+                        "온칩 PMIC·Hybrid SC·FIVR·DLDO·VPD 등 동료 심사 IEEE 학회/저널 논문(HW-Circuit-Research)은 최근 14일 이내 발표를 기준으로 발굴하십시오. "
                         "최종 리포트는 무조건 4개의 항목으로 채워져야 합니다.\n"
                         "4. 피드백에서 지적되지 않은 정상 항목은 불필요한 재작성 없이 원문을 최대한 유지하십시오.\n"
                         "5. Bloomberg, TechCrunch, The Economist 스타일의 명쾌하고 직관적인 비즈니스 영문(Plain English)으로 작성하고 인라인 수식 기호(LaTeX)는 절대 사용하지 마십시오.\n"
@@ -1088,6 +1466,23 @@ def main():
     with open(f"data/{today_str}.txt", "w", encoding="utf-8") as f:
         f.write(final_content)
 
+    # 누적 HW FoM JSON 인덱스 갱신
+    try:
+        fom_payload = build_hw_fom_index(data_dir="data", output_path="archive/hw_fom_index.json")
+        print(f"📊 HW FoM 인덱스 갱신 완료: {fom_payload['count']}건 (archive/hw_fom_index.json)")
+    except Exception as e:
+        print(f"⚠️ HW FoM 인덱스 갱신 실패 (비치명적): {e}")
+
+    articles_meta = parse_articles_metadata(final_content)
+    hw_visual_meta = None
+    disable_hw_images = args.no_images or (os.getenv("DISABLE_HW_IMAGES", "").lower() == "true")
+    if not disable_hw_images:
+        hw_candidate = select_hw_visual_candidate(articles_meta)
+        if hw_candidate:
+            hw_visual_meta = generate_hw_3d_illustration(
+                g_client, g_api_key, g_model, hw_candidate, today_str
+            )
+
     # ---------------------------------------------------------
     # Phase 5: HTML Generation (Self-Healing 검증 루프)
     # ---------------------------------------------------------
@@ -1181,6 +1576,8 @@ def main():
         archive_entries=archive_entries,
         latest_iso_date=today_str,
         asset_prefix="",
+        articles_meta=articles_meta,
+        hw_visual_meta=hw_visual_meta,
     )
     archive_html_code = assemble_html_document(
         template_content,
@@ -1190,6 +1587,8 @@ def main():
         archive_entries=archive_entries,
         latest_iso_date=today_str,
         asset_prefix="../",
+        articles_meta=articles_meta,
+        hw_visual_meta=hw_visual_meta,
     )
 
     if "{{ARTICLES_CONTENT}}" in html_code or "{{REPORT_DATE}}" in html_code or "<!DOCTYPE html>" not in html_code or "</html>" not in html_code:

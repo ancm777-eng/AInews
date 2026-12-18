@@ -1,13 +1,19 @@
 import os
 import sys
+import tempfile
 from main import (
     ALLOWED_ICONS,
     assemble_html_document,
+    build_hw_fom_index,
     build_navigation_html,
     collect_archive_dates,
     get_recent_archives,
     inject_chart_fallbacks,
+    inject_hw_3d_figure,
+    inject_source_links,
+    parse_articles_metadata,
     parse_feedback_verdict,
+    select_hw_visual_candidate,
     validate_articles_content,
 )
 
@@ -15,8 +21,15 @@ from main import (
 def run_smoke_tests():
     print("🚀 Running AI News Pipeline Smoke Tests...")
 
-    # 1. 프롬프트 및 템플릿 파일 검증
-    for required_file in ("prompt/news.txt", "prompt/html_content.txt", "prompt/template.html", "archive.html"):
+    # 1. 프롬프트, 템플릿 및 정적 에셋 검증
+    for required_file in (
+        "prompt/news.txt",
+        "prompt/html_content.txt",
+        "prompt/template.html",
+        "assets/style.css",
+        "assets/app.js",
+        "archive.html",
+    ):
         if not os.path.exists(required_file):
             raise FileNotFoundError(f"필수 파일 누락: {required_file}")
 
@@ -37,19 +50,78 @@ def run_smoke_tests():
     ):
         assert placeholder in template_html, f"템플릿 자리표시자 누락: {placeholder}"
 
-    for css_selector in (".concept-box", ".code-term", ".outlook-list", ".arch-diagram-wrap", ".mobile-toc-bar", ".chart-fallback"):
-        assert css_selector in template_html, f"필수 CSS 클래스 누락: {css_selector}"
+    assert "assets/style.css" in template_html and "assets/app.js" in template_html, "외부 CSS/JS 연결 누락"
+    assert 'id="theme-toggle"' in template_html, "다크 모드 토글 버튼 누락"
+
+    with open("assets/style.css", "r", encoding="utf-8") as f:
+        style_css = f.read()
+    for css_selector in (
+        ".concept-box",
+        ".code-term",
+        ".outlook-list",
+        ".arch-diagram-wrap",
+        ".mobile-toc-bar",
+        ".chart-fallback",
+        '[data-theme="dark"]',
+        ".track-badge",
+        ".source-link-btn",
+        ".intuition-box",
+        ".interactive-diagram",
+        ".hw-3d-figure",
+    ):
+        assert css_selector in style_css, f"assets/style.css에 필수 CSS 클래스 누락: {css_selector}"
 
     for icon_id in ALLOWED_ICONS:
         symbol_id = f'id="{icon_id.lstrip("#")}"'
         assert symbol_id in template_html, f"template.html에 아이콘 심볼 누락: {symbol_id}"
-    print("✅ 1. Prompt & Template integrity verified.")
+    print("✅ 1. Prompt, Template & External Assets integrity verified.")
 
-    # 2. 아카이브 요약 추출 검증
+    # 2. 아카이브 요약 추출 & HW 메타데이터/FoM DB 검증
     archive_index = get_recent_archives(30)
     archive_entries = collect_archive_dates(data_dir="data", archive_dir="archive")
     assert len(archive_entries) > 0, "아카이브 날짜 목록 추출 실패"
-    print(f"✅ 2. Archive index extraction verified ({len(archive_index)} chars, {len(archive_entries)} dates).")
+
+    sample_md = """
+### [1]. Frontier Model Update
+**Source:** Lab Blog
+**Event Date:** 2026-10-17
+**Primary URL:** https://example.com/model
+#### [ITEM METADATA]
+- slot_category: 1-5
+- paradigm_shift_category: Model
+- software_or_hardware_focus: SW
+
+### [4]. 48V-to-0.8V Dual-Path Hybrid SC Converter for Vertical Power Delivery
+**Source:** IEEE JSSC
+**Event Date:** 2026-10-16
+**Primary URL:** https://ieeexplore.ieee.org/document/9999999
+#### [Technical Deep Dive]
+Key specifications:
+- Peak Efficiency: 94.2% at 15 A
+- Current Density: 2.1 A/mm2
+- Switching Frequency: 1.5 MHz
+#### [ITEM METADATA]
+- slot_category: 6
+- paradigm_shift_category: HW-Circuit-Research
+- software_or_hardware_focus: HW
+"""
+    parsed_meta = parse_articles_metadata(sample_md)
+    assert len(parsed_meta) == 2, f"메타 파싱 오류: {len(parsed_meta)}"
+    assert parsed_meta[1]["primary_url"] == "https://ieeexplore.ieee.org/document/9999999"
+    assert "Peak Efficiency" in parsed_meta[1]["specs"]
+    cand = select_hw_visual_candidate(parsed_meta)
+    assert cand is not None and cand["index"] == 2, "HW 3D 시각화 후보 선정 실패"
+
+    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
+        tmp_fom_path = tmp.name
+    try:
+        fom_payload = build_hw_fom_index(data_dir="data", output_path=tmp_fom_path)
+        assert fom_payload["count"] > 0, "HW FoM 인덱스 추출 결과가 비어 있음"
+    finally:
+        if os.path.exists(tmp_fom_path):
+            os.remove(tmp_fom_path)
+
+    print(f"✅ 2. Archive & HW FoM DB verified ({len(archive_entries)} dates, {fom_payload['count']} HW entries).")
 
     # 3. Phase 2 -> Phase 3 Verdict 파서 검증
     assert parse_feedback_verdict("모든 항목 정상입니다.\n[VERDICT: PASS]") == "PASS"
@@ -59,11 +131,11 @@ def run_smoke_tests():
     assert parse_feedback_verdict("항목 1은 시간 요건 불충족으로 전면 삭제 및 대체 작성 필요.") == "REPLACE"
     print("✅ 3. Deterministic feedback verdict parser verified.")
 
-    # 4. Phase 5 HTML 검증기 & 정적 선렌더링(TOC + Chart Fallback) 테스트
+    # 4. Phase 5 HTML 검증기, 인터랙티브 도식, 3D 삽입, 원문 링크 안전망 & 조립 테스트
     sample_valid_html = """
     <article class="paper-section" id="art1">
+      <div class="article-eyebrow"><span class="track-badge track-ai">AI MODEL</span><span class="article-date">2026-10-17</span></div>
       <h2>Article One Architecture</h2>
-      <div class="arch-diagram-wrap"><div class="arch-diagram-stage"><svg viewBox="0 0 720 180"><rect x="10" y="10" width="100" height="40"/></svg></div></div>
       <div class="chart-container"><div id="chart-art1-a"></div></div>
       <script>
       (function(){
@@ -78,12 +150,57 @@ def run_smoke_tests():
       })();
       </script>
     </article>
-    <article class="paper-section" id="art2"><h2>Article Two Media</h2><svg><use href="#icon-media"/></svg></article>
+    <article class="paper-section" id="art2">
+      <div class="article-eyebrow"><span class="track-badge track-pmic">PMIC PAPER</span><span class="article-date">2026-10-16</span></div>
+      <h2>Article Two Hybrid SC VPD</h2>
+      <div class="intuition-box"><h4>Intuitive Physical Analogy</h4><p>Vertical delivery shortens the copper path.</p></div>
+      <div class="concept-box"><h4>Key Hardware Concepts</h4><ul><li><strong>VPD:</strong> Vertical power delivery under the die.</li></ul></div>
+      <!-- HW_3D_FIGURE_SLOT -->
+      <h3 class="section-title">2. Architecture &amp; Performance</h3>
+      <div class="interactive-diagram">
+        <div class="diagram-tabs">
+          <button type="button" class="diagram-tab-btn is-active" data-panel="art2-p1">Phase 1</button>
+          <button type="button" class="diagram-tab-btn" data-panel="art2-p2">Phase 2</button>
+        </div>
+        <div class="diagram-panel is-active" id="art2-p1"><div class="arch-diagram-stage"><svg viewBox="0 0 720 180"><rect x="10" y="10" width="100" height="40"/></svg></div></div>
+        <div class="diagram-panel" id="art2-p2"><div class="arch-diagram-stage"><svg viewBox="0 0 720 180"><rect x="120" y="10" width="100" height="40"/></svg></div></div>
+      </div>
+    </article>
     <article class="paper-section" id="art3"><h2>Article Three Code</h2><svg><use href="#icon-code"/></svg></article>
     <article class="paper-section" id="art4"><h2>Article Four Chiplet</h2><svg><use href="#icon-chip"/></svg></article>
     <section class="bento-grid-wrap"><h2 class="bento-grid-title">Key Strategic Takeaways</h2></section>
     """
     validate_articles_content(sample_valid_html)
+
+    # Interactive diagram mismatch must fail
+    broken_interactive = sample_valid_html.replace('id="art2-p2"', 'id="art2-wrong"')
+    try:
+        validate_articles_content(broken_interactive)
+        raise AssertionError("깨진 interactive-diagram 검증 실패")
+    except ValueError:
+        pass
+
+    sample_meta = [
+        {"index": 1, "source": "Lab Blog", "primary_url": "https://example.com/a1"},
+        {"index": 2, "source": "IEEE JSSC", "primary_url": "https://ieeexplore.ieee.org/document/9999999"},
+    ]
+    sample_visual = {
+        "article_index": 2,
+        "rel_path": "archive/images/2026-10-17-art2.webp",
+        "figure_title": "3D VPD Stack Cutaway",
+        "caption": "Power flows vertically from underside VRM to silicon die.",
+        "legend": [{"num": "1", "label": "Silicon Die", "detail": "Top compute die"}],
+        "model": "gemini-nano-banana-3",
+    }
+
+    with_source = inject_source_links(sample_valid_html, sample_meta)
+    assert "https://ieeexplore.ieee.org/document/9999999" in with_source, "원문 링크 안전망 삽입 실패"
+
+    with_3d_root = inject_hw_3d_figure(with_source, sample_visual, asset_prefix="")
+    with_3d_arch = inject_hw_3d_figure(with_source, sample_visual, asset_prefix="../")
+    assert 'src="archive/images/2026-10-17-art2.webp"' in with_3d_root, "루트 3D 이미지 경로 오류"
+    assert 'src="../archive/images/2026-10-17-art2.webp"' in with_3d_arch, "아카이브 3D 이미지 경로 오류"
+    assert "HW_3D_FIGURE_SLOT" not in with_3d_root, "미사용 슬롯 주석 잔존"
 
     with_fallbacks = inject_chart_fallbacks(sample_valid_html)
     assert '<div class="chart-fallback">' in with_fallbacks, "차트 정적 폴백 생성 실패"
@@ -101,10 +218,15 @@ def run_smoke_tests():
         current_iso_date="2026-11-13",
         archive_entries=archive_entries,
         latest_iso_date="2026-11-13",
+        asset_prefix="../",
+        articles_meta=sample_meta,
+        hw_visual_meta=sample_visual,
     )
     assert "{{" not in assembled, "치환되지 않은 템플릿 자리표시자 잔존"
     assert 'id="takeaways"' in assembled, "takeaways 앵커 ID 자동 보정 실패"
-    print("✅ 4. Phase 5 HTML validator, static TOC, chart fallback, and assembly verified.")
+    assert 'href="../assets/style.css"' in assembled, "상대 경로 에셋 치환 실패"
+    assert 'src="../archive/images/2026-10-17-art2.webp"' in assembled, "조립된 아카이브 내 3D 이미지 경로 누락"
+    print("✅ 4. Phase 5 HTML validator, interactive diagrams, 3D figure injection, source bars & assembly verified.")
     print("🎉 All smoke tests passed successfully!")
 
 

@@ -1,4 +1,4 @@
-당신은 최고 수준의 AI 인프라 시스템 아키텍트이자 UI/UX 엔지니어입니다.
+당신은 최고 수준의 AI 인프라·반도체 전력(PMIC/PI)·엣지 보드 시스템 아키텍트이자 UI/UX 엔지니어입니다.
 제공된 4개의 뉴스 데이터를 분석하여, Anthropic 및 Stripe 엔지니어링 블로그 스타일의 깔끔하고 세련된 학술/기술 리포트 기사 콘텐츠를 생성하십시오.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -6,7 +6,7 @@
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
 - 최종 HTML 문서의 `<main>...</main>` 안에 들어갈 내용만 출력하십시오.
 - `<!DOCTYPE html>`, `<head>`, `<style>`, `<header>`, `<body>` 등 문서 골격은 이미 별도로 고정되어 있으니 절대 포함하지 마십시오.
-- 응답은 반드시 `<article class="paper-section" id="art1">`로 시작하고, 4개 기사를 모두 출력한 뒤 아래 【마무리 시사점 (Bento Grid)】 섹션의 `</section>`으로 끝나야 합니다.
+- 응답은 반드시 `<article class="paper-section" id="art1" ...>`로 시작하고, 4개 기사를 모두 출력한 뒤 아래 【마무리 시사점 (Bento Grid)】 섹션의 `</section>`으로 끝나야 합니다.
 - 마크다운 백틱(```html)이나 인사말, 설명 문구는 절대 포함하지 마십시오.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -17,40 +17,71 @@
    - 고해상도 산세리프(Inter) 기반의 탁월한 가독성, 넉넉한 여백, 좌측 정렬 텍스트(양쪽 정렬 금지)를 최우선으로 합니다.
    - **장문 통문단(Wall of Text) 절대 금지**: 모든 본문 문단(`<p>`)은 3~4줄(약 50~85단어) 이내로 간결하게 호흡을 나누십시오. 한 블록이 길어지면 반드시 의미 단위로 2개 이상의 `<p>`로 분리하십시오.
 2. [데이터 무결성 및 구조적 재배치]:
-   - 원문의 언어(영어)를 유지하되, 모든 기술 스펙, 칩 아키텍처 제원, 성능 비교 수치를 100% 보존하십시오. 텍스트 나열 대신 전문적인 표(Table), 차트, 스탯 카드, 인라인 SVG 아키텍처 다이어그램으로 세련되게 재구성하십시오.
+   - 원문의 언어(영어)를 유지하되, 모든 기술 스펙, 칩·PMIC·SI/PI·보드 아키텍처 제원, 성능 비교 수치를 100% 보존하십시오.
+   - 핵심 전문 용어는 `<span class="code-term" data-tip="한국어 1줄 직관 설명">TERM</span>` 형식으로 감싸 독자가 마우스를 올리거나 탭할 때 한국어로 즉시 뜻을 파악할 수 있게 하십시오. (예: `<span class="code-term" data-tip="보드 아래에서 칩 직하로 수직 전력을 공급해 배선 저항을 줄이는 구조">VPD</span>`)
 
-각 기사(`<article class="paper-section" id="artN">`)는 다음 순서를 엄격히 따릅니다.
+각 기사(`<article class="paper-section" id="artN" data-track="...">`)는 다음 순서를 엄격히 따릅니다.
 
-0. [Title] - `<h2>` (명확하고 직관적인 아티클 제목)
+0. [Header & Source Bar]
+   - 기사 상단 배지 줄:
+     ```html
+     <div class="article-eyebrow">
+       <span class="track-badge track-...">LABEL</span>
+       <span class="article-date">YYYY-MM-DD</span>
+     </div>
+     ```
+     - 허용 트랙 배지(반드시 기사 성격에 맞게 1개 선택):
+       - `track-ai` (`AI MODEL`): LLM, 생성형 미디어, 에이전트
+       - `track-eco` (`ECOSYSTEM`): AI 산업, 규제, CapEx, 보안, 플랫폼
+       - `track-hw` (`INFRA HW`): 하이퍼스케일 800VDC, GPU/ASIC, CoWoS/HBM4, 224G+ SerDes/CPO
+       - `track-edge` (`EDGE BOARD`): NPU 기반 AI TV, 스마트폰, AI 글래스/XR, SLP/RFPCB/MIPI/HDMI
+       - `track-pmic` (`PMIC PAPER`): 온칩 PMIC, Hybrid DC-DC/SC, FIVR, DLDO, VPD/BSPDN 회로·전력전자 논문
+   - 제목: `<h2>...</h2>` (명확하고 직관적인 아티클 제목)
+   - 원문 바로가기 바 (입력 데이터의 `Source`와 `Primary URL`을 100% 정확히 보존):
+     ```html
+     <div class="article-source-bar">
+       <span class="source-name">Source: Publication / Organization</span>
+       <a class="source-link-btn" href="PRIMARY_URL" target="_blank" rel="noopener">Read Original Source ↗</a>
+     </div>
+     ```
+
 1. [Executive Summary (핵심 초록 요약)]
    - 헤더: `<h3 class="section-title">1. Executive Summary</h3>`
    - 내용: `<div class="abstract-quote"><p>...</p><p>...</p></div>`
    - 【가독성 및 2문단 구조 원칙】:
-     - 단일 통문단으로 작성하지 말고 **반드시 2개의 짧은 문단(`<p>`)**으로 분리하십시오:
+     - **반드시 2개의 짧은 문단(`<p>`)**으로 분리하십시오:
        - **1문단 (문제 & 돌파구, 2~3문장)**: 기존 병목/한계가 무엇이었고, 이번에 어떤 기술·아키텍처·발표로 돌파했는가?
-       - **2문단 (정량적 임팩트, 2~3문장)**: 속도, 비용, 전력, 효율, 시장 파급 등 구체적 수치와 실질적 의의.
-     - 기술 의사결정권자나 일반 테크 독자도 3초 만에 요점을 파악할 수 있도록 블룸버그/테크크런치 스타일의 명쾌하고 쉬운 영어로 서술하십시오.
-     - 핵심 수치, 제품명, 칩 아키텍처 제원은 `<strong>...</strong>` 태그로 감싸 시각적 스캐닝이 용이하도록 강조하십시오.
+       - **2문단 (정량적 임팩트, 2~3문장)**: 속도, 비용, 전력, 효율, 전류밀도, 시장 파급 등 구체적 수치와 실질적 의의.
+     - 블룸버그/테크크런치 스타일의 명쾌하고 쉬운 영어로 서술하십시오.
+     - 핵심 수치, 제품명, 칩 아키텍처 제원은 `<strong>...</strong>` 태그로 강조하십시오.
      - 텍스트 전체를 기울임체(`<em>` 또는 `<i>`)로 작성하는 것을 엄격히 금지합니다.
 
-2. [Category 6 (HW-Circuit-Research) 전용 - Key Concepts]
-   - `slot_category: 6`인 기사(또는 고밀도 하드웨어/패키징/전력 기사)에는 Executive Summary 바로 뒤에 `<div class="concept-box">`를 배치하십시오:
-     ```html
-     <div class="concept-box">
-       <h4>Key Hardware &amp; Packaging Concepts</h4>
-       <ul>
-         <li><strong>Term Name:</strong> 1-sentence plain-English definition explaining why it matters physically.</li>
-       </ul>
-     </div>
-     ```
-   - 본문 내 핵심 전문 용어는 `<span class="code-term">TERM</span>`으로 강조하십시오.
+2. [Category 6 / HW 기사 전용 — Intuitive Analogy + Key Concepts + 3D Figure Slot]
+   - `slot_category: 6` 또는 HW/반도체/보드 기사(`track-hw`, `track-edge`, `track-pmic`)에는 Executive Summary 바로 뒤에 다음 3가지를 순서대로 배치하십시오:
+     1) **직관 비유 박스 (`intuition-box`)**: 복잡한 물리 현상이나 회로 원리를 1~2문장의 일상적 비유로 풀어 설명 (예: 수평 배선 vs 수직 고속도로, 좁은 물탱크 vs 병렬 펌프):
+        ```html
+        <div class="intuition-box">
+          <h4>Intuitive Physical Analogy</h4>
+          <p>1–2 crisp sentences explaining the core physical bottleneck and breakthrough via an everyday physical analogy.</p>
+        </div>
+        ```
+     2) **핵심 개념 박스 (`concept-box`)**:
+        ```html
+        <div class="concept-box">
+          <h4>Key Hardware &amp; Packaging Concepts</h4>
+          <ul>
+            <li><strong>Term Name:</strong> 1-sentence plain-English definition explaining why it matters physically.</li>
+          </ul>
+        </div>
+        ```
+     3) **하이브리드 3D 단면 슬롯 주석**: `<!-- HW_3D_FIGURE_SLOT -->` (파이프라인이 필요 시 Nano Banana 3D 단면 일러스트를 이 위치에 자동 삽입하며, 미사용 시 자동 제거됩니다).
 
 3. [Methodology & Architecture (Tech Deep Dive)]
    - 헤더: `<h3 class="section-title">2. Architecture &amp; Performance</h3>`
    - 서술: 핵심 메커니즘을 2개의 짧은 문단(`<p>`, 각 3~4줄 이내) 또는 `<p>` + `<div class="inline-callout"><p>...</p></div>`로 명쾌히 설명하십시오.
    - 【시각화 우선순위】 표(Table)는 최후의 수단입니다:
-     ① ECharts 차트 (수치 비교, 트렌드, 비중)
-     ② 스탯 카드(`stat-grid`) + 인라인 SVG 아키텍처 다이어그램(`arch-diagram-wrap`) + 인포그래픽(`infographic-block`)
+     ① 공학적 구조 도식 (`.arch-diagram-wrap` 또는 `.interactive-diagram`) + ECharts 차트 (수치 비교)
+     ② 스탯 카드(`stat-grid`) + 인포그래픽(`infographic-block`)
      ③ 표 (`<div class="table-wrapper"><table class="academic-table">...</table></div>`, 최대 4행 2열, 셀당 최대 6단어, 완전한 문장 금지)
 
 4. [Limitations & Future Work (Risk & Outlook)]
@@ -65,41 +96,49 @@
         ```
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
-【데이터 시각화 (ECharts, SVG Diagrams & Infographics)】
+【데이터 시각화 (HW 구조화 도식, 인터랙티브 토글 & ECharts)】
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
-【필수】4개 기사 **전부** 최소 1개 이상의 시각 자료(차트, 스탯 카드, 인라인 SVG 다이어그램, 인포그래픽 블록 중 하나)를 반드시 포함해야 합니다. 표(table)는 시각 자료로 간주하지 않습니다.
+【필수】4개 기사 **전부** 최소 1개 이상의 시각 자료를 포함해야 합니다. 표(table)는 시각 자료로 간주하지 않습니다.
+특히 **Category 6 / HW 기사(`concept-box` 포함 기사)**는 단순한 3~4칸 수평 흐름도 대신, 반드시 아래 **3가지 공학 도식 블루프린트(A, B, C) 중 1개 이상**을 직접 SVG로 구현하십시오:
 
-1. **인라인 SVG 아키텍처 / 시스템 흐름도 (`.arch-diagram-wrap`) — 리포트당 1~2개 기사 적극 권장**:
-   - 시스템 구조, 모델 핸드오프/오케스트레이션, 칩렛/전력/패키징 물리 스택, 크리에이티브 파이프라인이 핵심인 기사(특히 기사 1 또는 카테고리 6 하드웨어 기사)에는 텍스트·차트 편중을 깨기 위해 **단순하고 깔끔한 인라인 SVG 블록 다이어그램**을 1개 삽입하십시오.
-   - 주의: 인라인 SVG 다이어그램 내부에는 `<use href="#...">`를 사용하지 말고 `<rect>`, `<text>`, `<line>`, `<path>` 기본 도형만 사용하십시오. 폰트 크기는 11~13px 이상으로 유지하고 박스 안에 짧은 레이블만 넣어 글자가 겹치지 않게 하십시오 (`viewBox="0 0 720 190"` 권장).
-   - 표준 마크업:
+1. **블루프린트 A — 물리 단면 스택업 SVG (Physical Cross-Section, `.arch-diagram-wrap`)**:
+   - 위에서 아래로 쌓인 물리적 적층/전력·열 흐름을 단면도로 표현 (`viewBox="0 0 720 250"` 권장).
+   - 예: `Cold Plate → Silicon Die → Micro-bumps → Interposer / DTC → Organic Substrate → BGA → Multi-layer PCB → Underside VPD VRM`, 또는 `OLED/Waveguide → Hinge RFPCB → SLP Mainboard (NPU + Sub-PMIC + LPW DRAM)`.
+   - 수직/수평 화살표로 **전류 경로(`I`), 고속 신호(`SI`), 열 방출(`Thermal`)**을 구분 색상으로 표시하십시오.
+
+2. **블루프린트 B — Before vs. After 나란히 비교 SVG (`.arch-diagram-wrap`)**:
+   - 캔버스 좌측(`x=16..340`)에 **Legacy / Before** (병목 구간을 연한 피치 `#fef0e7/#f6c4a6`로 강조), 우측(`x=380..704`)에 **New Architecture / After** (개선된 짧은 경로·수치 이득을 세이지/블루 `#eef6ed/#edf5fc`로 강조)를 배치하십시오 (`viewBox="0 0 720 240"` 권장).
+
+3. **블루프린트 C — 인터랙티브 위상/단계 토글 다이어그램 (`.interactive-diagram`) — PMIC·회로·시스템 기사 적극 권장**:
+   - Hybrid SC/DC-DC 컨버터의 `Phase 1 (Charging)` ↔ `Phase 2 (Discharging)`, 또는 `Legacy 12V` ↔ `New 48V/VPD`, 또는 `800V Rack` → `48V Tray` → `0.8V Die` 단계 전환을 버튼 클릭으로 전환해 보여줍니다.
+   - 표준 마크업 (각 `.diagram-tab-btn`의 `data-panel`은 반드시 하위 `.diagram-panel`의 `id`와 정확히 일치해야 함):
      ```html
-     <div class="arch-diagram-wrap">
-       <div class="arch-diagram-title">System Architecture: [Diagram Title]</div>
-       <div class="arch-diagram-stage">
-         <svg viewBox="0 0 720 190" role="img" aria-label="Architecture flow diagram">
-           <!-- Clean pastel boxes (#fef0e7/#f8cdb4, #edf5fc/#c8e0f7, #eef6ed/#cae8c2, #fef8e7/#fde3a7) + dark slate text (#1f2937 / #4b5563) + directional arrows -->
-         </svg>
+     <div class="interactive-diagram">
+       <div class="arch-diagram-title">Interactive Architecture: [Title]</div>
+       <div class="diagram-tabs" role="tablist">
+         <button type="button" class="diagram-tab-btn is-active" data-panel="artN-p1" role="tab" aria-selected="true">Phase 1 / Before</button>
+         <button type="button" class="diagram-tab-btn" data-panel="artN-p2" role="tab" aria-selected="false">Phase 2 / After</button>
        </div>
-       <p class="arch-diagram-caption">Concise 1-sentence explanation of the end-to-end signal, data, or power flow.</p>
+       <div class="diagram-panel is-active" id="artN-p1" role="tabpanel">
+         <div class="arch-diagram-stage"><svg viewBox="0 0 720 210" role="img" aria-label="..."><!-- SVG --></svg></div>
+       </div>
+       <div class="diagram-panel" id="artN-p2" role="tabpanel">
+         <div class="arch-diagram-stage"><svg viewBox="0 0 720 210" role="img" aria-label="..."><!-- SVG --></svg></div>
+       </div>
+       <p class="arch-diagram-caption">Concise explanation of how switching states or upgrading the stage solves the bottleneck.</p>
      </div>
      ```
+   - 주의: 인라인 SVG 내부에는 `<use href="#...">`를 사용하지 말고 `<rect>`, `<text>`, `<line>`, `<path>`, `<circle>` 기본 도형만 사용하십시오. 폰트 크기는 11~13px 이상으로 유지하고 글자가 겹치지 않게 하십시오.
 
-2. **의미 없는 가짜 차트 절대 금지**:
-   - series의 data 배열이 전부 같은 값(예: `[1,1,1,1,1]`)이 된다면 절대 차트를 만들지 말고 `stat-grid`, `arch-diagram-wrap`, 또는 `infographic-block`으로 표현하십시오.
+4. **의미 없는 가짜 차트 절대 금지**:
+   - series의 data 배열이 전부 같은 값(예: `[1,1,1,1,1]`)이 된다면 절대 차트를 만들지 말고 `stat-grid`, `.arch-diagram-wrap`, 또는 `infographic-block`으로 표현하십시오.
 
-3. **ECharts 차트 (수치 비교가 2개 이상일 때)**:
-   - 여러 지표를 비교할 때는 `chart-row` 안에 2개를 나란히 배치하고, 단일 차트는 `.chart-container` 하나에 배치하십시오:
-     ```html
-     <div class="chart-row">
-       <div class="chart-container"><div class="chart-label">Benchmark A</div><div id="chart-art1-a" style="width:100%;height:100%"></div></div>
-       <div class="chart-container"><div class="chart-label">Benchmark B</div><div id="chart-art1-b" style="width:100%;height:100%"></div></div>
-     </div>
-     ```
+5. **ECharts 차트 (수치 비교가 2개 이상일 때)**:
+   - 여러 지표를 비교할 때는 `chart-row` 안에 2개를 나란히 배치하고, 단일 차트는 `.chart-container` 하나에 배치하십시오.
    - 각 div id는 `chart-artN-x` 형식(N=기사번호, x=순번)을 준수하십시오.
-   - 스타일: 투명 배경, 조화로운 에디토리얼 팔레트(`#5b7c99`, `#d98a6c`, `#6b9080`, `#d4a373`), `grid: { top: 44, left: 48, right: 20, bottom: 48, containLabel: true }`, 2줄 x축 레이블 사용 시 `nameGap` 겹침을 피하도록 `xAxis.name`을 생략하거나 `bottom: 54, nameGap: 32`로 충분한 여백을 확보하십시오.
+   - 스타일: 투명 배경, 조화로운 에디토리얼 팔레트(`#5b7c99`, `#d98a6c`, `#6b9080`, `#d4a373`), `grid: { top: 44, left: 48, right: 20, bottom: 48, containLabel: true }`, 2줄 x축 레이블 사용 시 `bottom: 54, nameGap: 32` 확보.
    - 필수 포함: `title.text`, `yAxis.name` (단위 필수), `series[].label: {show: true}`, `tooltip`. 데이터 포인트는 3~8개로 제한.
-   - 초기화 코드:
+   - 초기화 코드 (리사이즈는 공용 스크립트가 중앙 처리하므로 개별 `window.addEventListener('resize', ...)`를 넣지 마십시오):
      ```html
      <script>
      (function(){
@@ -107,14 +146,13 @@
        if (el && window.echarts) {
          var chart = echarts.init(el, null, {renderer: 'svg'});
          chart.setOption({ /* ... */ });
-         window.addEventListener('resize', function(){ chart.resize(); });
        }
      })();
      </script>
      ```
 
-4. **스탯 카드 (`stat-grid`)**: 2~4개의 핵심 KPI 강조.
-5. **인포그래픽 블록 (`infographic-block`)**: 고정 아이콘 세트만 사용:
+6. **스탯 카드 (`stat-grid`)**: 2~4개의 핵심 KPI 강조.
+7. **인포그래픽 블록 (`infographic-block`)**: 고정 아이콘 세트만 사용:
    `#icon-chip`, `#icon-network`, `#icon-deal`, `#icon-security`, `#icon-regulation`, `#icon-packaging`, `#icon-robot`, `#icon-datacenter`, `#icon-research`, `#icon-media`, `#icon-code`.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
