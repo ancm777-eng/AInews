@@ -67,6 +67,9 @@ def run_smoke_tests():
         ".source-link-btn",
         ".intuition-box",
         ".interactive-diagram",
+        ".arch-stack",
+        ".arch-compare",
+        ".arch-flow",
         ".hw-3d-figure",
     ):
         assert css_selector in style_css, f"assets/style.css에 필수 CSS 클래스 누락: {css_selector}"
@@ -162,8 +165,8 @@ Key specifications:
           <button type="button" class="diagram-tab-btn is-active" data-panel="art2-p1">Phase 1</button>
           <button type="button" class="diagram-tab-btn" data-panel="art2-p2">Phase 2</button>
         </div>
-        <div class="diagram-panel is-active" id="art2-p1"><div class="arch-diagram-stage"><svg viewBox="0 0 720 180"><rect x="10" y="10" width="100" height="40"/></svg></div></div>
-        <div class="diagram-panel" id="art2-p2"><div class="arch-diagram-stage"><svg viewBox="0 0 720 180"><rect x="120" y="10" width="100" height="40"/></svg></div></div>
+        <div class="diagram-panel is-active" id="art2-p1"><div class="arch-diagram-stage"><div class="arch-stack"><div class="arch-layer tone-peach"><span class="arch-layer-tag">Phase 1</span><div class="arch-layer-body"><strong>Charging</strong><span>Flying capacitors charge from input rail.</span></div></div></div></div></div>
+        <div class="diagram-panel" id="art2-p2"><div class="arch-diagram-stage"><div class="arch-stack"><div class="arch-layer tone-green"><span class="arch-layer-tag">Phase 2</span><div class="arch-layer-body"><strong>Discharging</strong><span>Vertical current delivered under the die.</span></div></div></div></div></div>
       </div>
     </article>
     <article class="paper-section" id="art3"><h2>Article Three Code</h2><svg><use href="#icon-code"/></svg></article>
@@ -177,6 +180,17 @@ Key specifications:
     try:
         validate_articles_content(broken_interactive)
         raise AssertionError("깨진 interactive-diagram 검증 실패")
+    except ValueError:
+        pass
+
+    # Custom inline SVG diagram must be rejected while sprite icon <use> stays allowed
+    with_custom_svg = sample_valid_html.replace(
+        '<div class="arch-stack"><div class="arch-layer tone-peach"><span class="arch-layer-tag">Phase 1</span><div class="arch-layer-body"><strong>Charging</strong><span>Flying capacitors charge from input rail.</span></div></div></div>',
+        '<svg viewBox="0 0 720 180"><rect x="10" y="10" width="100" height="40"/></svg>',
+    )
+    try:
+        validate_articles_content(with_custom_svg)
+        raise AssertionError("커스텀 인라인 <svg> 차단 검증 실패")
     except ValueError:
         pass
 

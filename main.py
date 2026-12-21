@@ -411,7 +411,7 @@ def generate_hw_3d_illustration(
                 print(f"⚠️ {img_model} failed ({exc}); trying fallback...")
 
         if not img_b64:
-            print(f"⚠️ Hybrid HW 3D visual skipped (no image returned: {last_err}). Proceeding with code SVG diagrams.")
+            print(f"⚠️ Hybrid HW 3D visual skipped (no image returned: {last_err}). Omitting 3D illustration cleanly without SVG fallback.")
             return None
 
         os.makedirs(images_dir, exist_ok=True)
@@ -442,7 +442,7 @@ def generate_hw_3d_illustration(
         print(f"✅ Hybrid HW 3D visual saved to {rel_path} (Model: {used_model})")
         return meta
     except Exception as exc:
-        print(f"⚠️ Hybrid HW 3D visual generation failed ({exc}). Falling back to code-only diagrams.")
+        print(f"⚠️ Hybrid HW 3D visual generation failed ({exc}). Omitting 3D illustration cleanly without SVG fallback.")
         return None
 
 
@@ -594,6 +594,15 @@ def validate_articles_content(text):
         if len(numbers) > 1 and len(set(numbers)) == 1:
             raise ValueError(f"모든 값이 동일한 무의미한 가짜 차트 데이터 감지: {numbers}. 차트 대신 stat-grid 또는 infographic-block을 사용하십시오.")
 
+    # Ban custom inline SVG drawings; allow only sprite icon <svg><use href="#icon-..."/></svg>
+    for svg_match in re.finditer(r'<svg\b[^>]*>(.*?)</svg>', stripped, re.IGNORECASE | re.DOTALL):
+        inner = svg_match.group(1).strip()
+        if not re.fullmatch(r'<use\b[^>]*href=["\']#icon-[a-z0-9_-]+["\'][^>]*/?>(?:\s*</use>)?', inner, re.IGNORECASE):
+            raise ValueError(
+                "인라인 커스텀 <svg> 다이어그램은 금지되어 있습니다. "
+                "대신 HTML/CSS 구조 컴포넌트(.arch-stack / .arch-compare / .arch-flow) 또는 ECharts(.chart-container)를 사용하십시오."
+            )
+
     # Interactive diagram tab/panel integrity check
     for diag_match in re.finditer(r'<div\b[^>]*class="[^"]*interactive-diagram[^"]*"[^>]*>(.*?)(?=<article|</article>|<section|<h3|$)', stripped, re.DOTALL):
         diag_block = diag_match.group(1)
@@ -606,9 +615,12 @@ def validate_articles_content(text):
     for art_match in re.finditer(r'<article\b([^>]*)>(.*?)</article>', stripped, re.DOTALL):
         art_body = art_match.group(2)
         if 'concept-box' in art_body:
-            has_visual = any(cls in art_body for cls in ('arch-diagram-wrap', 'interactive-diagram', 'chart-container', 'stat-grid'))
+            has_visual = any(
+                cls in art_body
+                for cls in ('arch-diagram-wrap', 'interactive-diagram', 'arch-stack', 'arch-compare', 'arch-flow', 'chart-container', 'stat-grid')
+            )
             if not has_visual:
-                raise ValueError("HW 기사(concept-box 포함)에 시각화 블록(arch-diagram-wrap / interactive-diagram / chart-container / stat-grid)이 누락되었습니다.")
+                raise ValueError("HW 기사(concept-box 포함)에 시각화 블록(arch-stack / arch-compare / arch-flow / interactive-diagram / chart-container / stat-grid)이 누락되었습니다.")
 
 
 def _ensure_takeaways_id(articles_html):
@@ -1551,7 +1563,8 @@ def main():
                 f"{base_user_prompt}\n\n"
                 f"🚨 [이전 생성 시도 검증 실패 사유 — 반드시 수정하여 재출력하십시오]:\n"
                 f"- 오류 내용: {ve}\n"
-                f"- 허용된 SVG 아이콘 ID만 사용하고, 4개의 <article> 태그와 마지막 <section class=\"bento-grid-wrap\">을 빠짐없이 포함하며, 모든 차트 ID와 데이터를 정확히 매칭하십시오."
+                f"- 허용된 SVG 아이콘 ID(<use href=\"#icon-...\">)만 사용하고, 커스텀 인라인 <svg> 다이어그램은 절대 출력하지 마십시오.\n"
+                f"- 4개의 <article> 태그와 마지막 <section class=\"bento-grid-wrap\">을 빠짐없이 포함하며, 모든 차트 ID와 데이터를 정확히 매칭하십시오."
             )
             if attempt < max_retries - 1:
                 time.sleep(5)

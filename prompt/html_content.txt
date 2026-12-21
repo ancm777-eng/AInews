@@ -80,7 +80,7 @@
    - 헤더: `<h3 class="section-title">2. Architecture &amp; Performance</h3>`
    - 서술: 핵심 메커니즘을 2개의 짧은 문단(`<p>`, 각 3~4줄 이내) 또는 `<p>` + `<div class="inline-callout"><p>...</p></div>`로 명쾌히 설명하십시오.
    - 【시각화 우선순위】 표(Table)는 최후의 수단입니다:
-     ① 공학적 구조 도식 (`.arch-diagram-wrap` 또는 `.interactive-diagram`) + ECharts 차트 (수치 비교)
+     ① ECharts 차트 (수치 비교가 있을 때) + HTML/CSS 구조 컴포넌트 (`.arch-stack`, `.arch-compare`, `.arch-flow`, `.interactive-diagram`)
      ② 스탯 카드(`stat-grid`) + 인포그래픽(`infographic-block`)
      ③ 표 (`<div class="table-wrapper"><table class="academic-table">...</table></div>`, 최대 4행 2열, 셀당 최대 6단어, 완전한 문장 금지)
 
@@ -96,42 +96,125 @@
         ```
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
-【데이터 시각화 (HW 구조화 도식, 인터랙티브 토글 & ECharts)】
+【데이터 시각화 (HTML/CSS 구조 컴포넌트, 인터랙티브 토글 & ECharts)】
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
-【필수】4개 기사 **전부** 최소 1개 이상의 시각 자료를 포함해야 합니다. 표(table)는 시각 자료로 간주하지 않습니다.
-특히 **Category 6 / HW 기사(`concept-box` 포함 기사)**는 단순한 3~4칸 수평 흐름도 대신, 반드시 아래 **3가지 공학 도식 블루프린트(A, B, C) 중 1개 이상**을 직접 SVG로 구현하십시오:
+【절대 금지】커스텀 인라인 `<svg>` 다이어그램(`<rect>`, `<line>`, `<path>`, `<circle>`, `<text>`, `<marker>` 등 좌표를 직접 그리는 모든 SVG)은 **절대 생성하지 마십시오**.
+- `<svg>` 태그는 오직 고정 스프라이트 아이콘 `<svg class="..."><use href="#icon-..."/></svg>` 용도로만 허용됩니다.
+- 좌표 계산 실패로 깨지고 가독성이 떨어지는 박스형 SVG 대신, 모든 구조 도식은 아래의 **반응형 HTML/CSS 컴포넌트**로만 표현하십시오.
 
-1. **블루프린트 A — 물리 단면 스택업 SVG (Physical Cross-Section, `.arch-diagram-wrap`)**:
-   - 위에서 아래로 쌓인 물리적 적층/전력·열 흐름을 단면도로 표현 (`viewBox="0 0 720 250"` 권장).
-   - 예: `Cold Plate → Silicon Die → Micro-bumps → Interposer / DTC → Organic Substrate → BGA → Multi-layer PCB → Underside VPD VRM`, 또는 `OLED/Waveguide → Hinge RFPCB → SLP Mainboard (NPU + Sub-PMIC + LPW DRAM)`.
-   - 수직/수평 화살표로 **전류 경로(`I`), 고속 신호(`SI`), 열 방출(`Thermal`)**을 구분 색상으로 표시하십시오.
+【품질 우선 원칙 (Quality Gate)】
+- 단순 요약에 중복되는 형식적 도식을 억지로 넣지 마십시오. `stat-grid` + `ECharts` 차트만으로 충분히 명쾌하다면 추가 구조 도식은 생략해도 좋습니다.
+- **물리적 적층 구조, Before vs. After 구조 대비, 다단계 위상/전압 전환**처럼 HTML/CSS 구조화가 독자 이해에 실제로 도움이 될 때만 아래 블루프린트(A, B, C) 또는 `.arch-flow`를 사용하십시오.
 
-2. **블루프린트 B — Before vs. After 나란히 비교 SVG (`.arch-diagram-wrap`)**:
-   - 캔버스 좌측(`x=16..340`)에 **Legacy / Before** (병목 구간을 연한 피치 `#fef0e7/#f6c4a6`로 강조), 우측(`x=380..704`)에 **New Architecture / After** (개선된 짧은 경로·수치 이득을 세이지/블루 `#eef6ed/#edf5fc`로 강조)를 배치하십시오 (`viewBox="0 0 720 240"` 권장).
-
-3. **블루프린트 C — 인터랙티브 위상/단계 토글 다이어그램 (`.interactive-diagram`) — PMIC·회로·시스템 기사 적극 권장**:
-   - Hybrid SC/DC-DC 컨버터의 `Phase 1 (Charging)` ↔ `Phase 2 (Discharging)`, 또는 `Legacy 12V` ↔ `New 48V/VPD`, 또는 `800V Rack` → `48V Tray` → `0.8V Die` 단계 전환을 버튼 클릭으로 전환해 보여줍니다.
-   - 표준 마크업 (각 `.diagram-tab-btn`의 `data-panel`은 반드시 하위 `.diagram-panel`의 `id`와 정확히 일치해야 함):
-     ```html
-     <div class="interactive-diagram">
-       <div class="arch-diagram-title">Interactive Architecture: [Title]</div>
-       <div class="diagram-tabs" role="tablist">
-         <button type="button" class="diagram-tab-btn is-active" data-panel="artN-p1" role="tab" aria-selected="true">Phase 1 / Before</button>
-         <button type="button" class="diagram-tab-btn" data-panel="artN-p2" role="tab" aria-selected="false">Phase 2 / After</button>
+1. **블루프린트 A — 물리 단면 스택업 (`.arch-diagram-wrap` + `.arch-stack`)**:
+   - 위에서 아래로 쌓인 물리적 적층/전력·열 경로를 반응형 레이어 카드로 표현합니다 (`tone-green`, `tone-blue`, `tone-peach`, `tone-yellow`, `tone-neutral` 중 선택).
+   - 면적 경합 구간은 `.arch-stack-split` 안에 `.is-contention` 클래스를 붙인 2개 레이어를 나란히 배치하고, 하단 `.arch-stack-flows`에 열/전류/신호 방향 칩을 추가하십시오.
+   ```html
+   <div class="arch-diagram-wrap">
+     <div class="arch-diagram-title">Physical Cross-Section: [Title]</div>
+     <div class="arch-diagram-stage">
+       <div class="arch-stack">
+         <div class="arch-layer tone-green">
+           <span class="arch-layer-tag">Cooling</span>
+           <div class="arch-layer-body"><strong>Top Cold Plate / Sink</strong><span>Short 1-line role description.</span></div>
+           <span class="arch-layer-metric">Key Spec</span>
+         </div>
+         <div class="arch-layer tone-peach">
+           <span class="arch-layer-tag">Logic Die</span>
+           <div class="arch-layer-body"><strong>GPU / BSPDN Logic Die</strong><span>Peak heat-flux or power density note.</span></div>
+           <span class="arch-layer-metric">817.9 W/cm²</span>
+         </div>
+         <div class="arch-stack-split">
+           <div class="arch-layer tone-peach is-contention">
+             <span class="arch-layer-tag">Contention</span>
+             <div class="arch-layer-body"><strong>Option A Footprint</strong><span>Underside space trade-off.</span></div>
+           </div>
+           <div class="arch-layer tone-blue is-contention">
+             <span class="arch-layer-tag">Contention</span>
+             <div class="arch-layer-body"><strong>Option B Footprint</strong><span>Competing VPD / decap area.</span></div>
+           </div>
+         </div>
        </div>
-       <div class="diagram-panel is-active" id="artN-p1" role="tabpanel">
-         <div class="arch-diagram-stage"><svg viewBox="0 0 720 210" role="img" aria-label="..."><!-- SVG --></svg></div>
+       <div class="arch-stack-flows">
+         <span class="arch-flow-chip is-thermal">Thermal ↑↓ Bidirectional extraction</span>
+         <span class="arch-flow-chip is-current">Current I ↑ Vertical delivery</span>
+         <span class="arch-flow-chip is-contention">Bottleneck: Area contention</span>
        </div>
-       <div class="diagram-panel" id="artN-p2" role="tabpanel">
-         <div class="arch-diagram-stage"><svg viewBox="0 0 720 210" role="img" aria-label="..."><!-- SVG --></svg></div>
-       </div>
-       <p class="arch-diagram-caption">Concise explanation of how switching states or upgrading the stage solves the bottleneck.</p>
      </div>
-     ```
-   - 주의: 인라인 SVG 내부에는 `<use href="#...">`를 사용하지 말고 `<rect>`, `<text>`, `<line>`, `<path>`, `<circle>` 기본 도형만 사용하십시오. 폰트 크기는 11~13px 이상으로 유지하고 글자가 겹치지 않게 하십시오.
+   </div>
+   ```
 
-4. **의미 없는 가짜 차트 절대 금지**:
-   - series의 data 배열이 전부 같은 값(예: `[1,1,1,1,1]`)이 된다면 절대 차트를 만들지 말고 `stat-grid`, `.arch-diagram-wrap`, 또는 `infographic-block`으로 표현하십시오.
+2. **블루프린트 B — Before vs. After 비교 카드 (`.arch-diagram-wrap` + `.arch-compare`)**:
+   - 좌측 `.arch-compare-col.is-before`(Legacy 병목)와 우측 `.arch-compare-col.is-after`(신규 아키텍처 이득) 2열 비교 구조로 작성합니다.
+   ```html
+   <div class="arch-diagram-wrap">
+     <div class="arch-diagram-title">Architecture Comparison: [Legacy vs. New]</div>
+     <div class="arch-diagram-stage">
+       <div class="arch-compare">
+         <div class="arch-compare-col is-before">
+           <div class="arch-compare-head"><strong>Legacy Architecture</strong><span class="arch-compare-badge">Before</span></div>
+           <div class="arch-compare-steps">
+             <div class="arch-compare-step"><strong>Stage 1</strong>Bottleneck description.</div>
+             <div class="arch-compare-arrow">↓</div>
+             <div class="arch-compare-step"><strong>Stage 2</strong>Parasitic loss impact.</div>
+           </div>
+           <div class="arch-compare-kpi"><span>Baseline Ref.</span><strong>0%</strong></div>
+         </div>
+         <div class="arch-compare-col is-after">
+           <div class="arch-compare-head"><strong>New Architecture</strong><span class="arch-compare-badge">After</span></div>
+           <div class="arch-compare-steps">
+             <div class="arch-compare-step"><strong>Stage 1</strong>Higher-voltage intermediate rail.</div>
+             <div class="arch-compare-arrow">↓</div>
+             <div class="arch-compare-step"><strong>Stage 2</strong>Local vertical regulation.</div>
+           </div>
+           <div class="arch-compare-kpi"><span>Measured / Sim. Gain</span><strong>-56.8%</strong></div>
+         </div>
+       </div>
+     </div>
+   </div>
+   ```
+
+3. **블루프린트 C — 인터랙티브 위상/단계 토글 (`.interactive-diagram`) — PMIC·회로·시스템 기사 권장**:
+   - 기존 탭 UI(`.diagram-tabs` + `.diagram-tab-btn[data-panel]`)를 사용하되, **각 `.diagram-panel` 내부는 `<svg>`가 아니라 `.arch-stack` / `.arch-compare` / `.arch-flow` + `.arch-panel-kpi` HTML 컴포넌트로만 구성**하십시오.
+   - 각 `.diagram-tab-btn`의 `data-panel`은 하위 `.diagram-panel`의 `id`와 정확히 일치해야 합니다.
+   ```html
+   <div class="interactive-diagram">
+     <div class="arch-diagram-title">Interactive Architecture: [Title]</div>
+     <div class="diagram-tabs" role="tablist">
+       <button type="button" class="diagram-tab-btn is-active" data-panel="artN-p1" role="tab" aria-selected="true">Legacy / Phase 1</button>
+       <button type="button" class="diagram-tab-btn" data-panel="artN-p2" role="tab" aria-selected="false">New / Phase 2</button>
+     </div>
+     <div class="diagram-panel is-active" id="artN-p1" role="tabpanel">
+       <div class="arch-diagram-stage">
+         <div class="arch-stack"><!-- HTML layers only, ZERO <svg> --></div>
+         <div class="arch-panel-kpi is-before"><span class="arch-panel-kpi-val">0%</span><span class="arch-panel-kpi-note">Baseline summary</span></div>
+       </div>
+     </div>
+     <div class="diagram-panel" id="artN-p2" role="tabpanel">
+       <div class="arch-diagram-stage">
+         <div class="arch-stack"><!-- HTML layers only, ZERO <svg> --></div>
+         <div class="arch-panel-kpi is-after"><span class="arch-panel-kpi-val">-56.8%</span><span class="arch-panel-kpi-note">Improvement summary</span></div>
+       </div>
+     </div>
+     <p class="arch-diagram-caption">Concise explanation of how switching states or upgrading the stage solves the bottleneck.</p>
+   </div>
+   ```
+
+4. **다단계 파이프라인 카드 (`.arch-flow`, 선택)**:
+   - 소프트웨어·검증·시스템 파이프라인처럼 3~4단계 흐름이 핵심일 때만 사용하십시오.
+   ```html
+   <div class="arch-diagram-wrap">
+     <div class="arch-diagram-title">Pipeline: [Title]</div>
+     <div class="arch-diagram-stage">
+       <div class="arch-flow">
+         <div class="arch-flow-step tone-blue"><span class="arch-flow-num">Step 01</span><strong>Stage</strong><span>Short detail</span><span class="arch-flow-meta">Key Metric</span></div>
+       </div>
+     </div>
+   </div>
+   ```
+
+5. **의미 없는 가짜 차트 절대 금지**:
+   - series의 data 배열이 전부 같은 값(예: `[1,1,1,1,1]`)이 된다면 절대 차트를 만들지 말고 `stat-grid` 또는 `infographic-block`으로 표현하십시오.
 
 5. **ECharts 차트 (수치 비교가 2개 이상일 때)**:
    - 여러 지표를 비교할 때는 `chart-row` 안에 2개를 나란히 배치하고, 단일 차트는 `.chart-container` 하나에 배치하십시오.
