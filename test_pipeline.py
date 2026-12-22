@@ -23,6 +23,7 @@ def run_smoke_tests():
 
     # 1. 프롬프트, 템플릿 및 정적 에셋 검증
     for required_file in (
+        "AGENTS.md",
         "prompt/news.txt",
         "prompt/html_content.txt",
         "prompt/template.html",
@@ -33,9 +34,25 @@ def run_smoke_tests():
         if not os.path.exists(required_file):
             raise FileNotFoundError(f"필수 파일 누락: {required_file}")
 
+    assert os.path.getsize("AGENTS.md") < 24000, "AGENTS.md가 규칙 파일 크기 제한(24KB)을 초과함"
+
     with open("prompt/news.txt", "r", encoding="utf-8") as f:
         news_prompt = f.read()
     assert "Specialized Image, Video, Creative & Open-Weight AI Labs" in news_prompt, "특화 모델 생태계 지침 누락"
+    for required_phrase in (
+        "Cadence",
+        "Synopsys",
+        "RTL",
+        "SIMPLIS",
+        "Virtuoso",
+        "Control Loop",
+        "Gate Drivers",
+        "SEMICONDUCTOR & BOARD PROCESS TRANSLATION RULE",
+        "commercial new products",
+        "market ecosystem",
+        "robotics",
+    ):
+        assert required_phrase in news_prompt, f"prompt/news.txt 핵심 지침 누락: {required_phrase}"
 
     with open("prompt/template.html", "r", encoding="utf-8") as f:
         template_html = f.read()
@@ -77,12 +94,14 @@ def run_smoke_tests():
     for icon_id in ALLOWED_ICONS:
         symbol_id = f'id="{icon_id.lstrip("#")}"'
         assert symbol_id in template_html, f"template.html에 아이콘 심볼 누락: {symbol_id}"
-    print("✅ 1. Prompt, Template & External Assets integrity verified.")
+    print("✅ 1. Prompt, AGENTS.md, Template & External Assets integrity verified.")
 
     # 2. 아카이브 요약 추출 & HW 메타데이터/FoM DB 검증
     archive_index = get_recent_archives(30)
     archive_entries = collect_archive_dates(data_dir="data", archive_dir="archive")
     assert len(archive_entries) > 0, "아카이브 날짜 목록 추출 실패"
+    if os.path.exists("data/2026-12-22.txt"):
+        assert "Anthropic" in archive_index or "IMECAS" in archive_index, "평문 [N]. 형식 아카이브 중복 방지 인덱스 추출 실패"
 
     sample_md = """
 ### [1]. Frontier Model Update
@@ -114,6 +133,39 @@ Key specifications:
     assert "Peak Efficiency" in parsed_meta[1]["specs"]
     cand = select_hw_visual_candidate(parsed_meta)
     assert cand is not None and cand["index"] == 2, "HW 3D 시각화 후보 선정 실패"
+
+    sample_bracket_md = """
+[1]. Commercial Edge NPU Launch With Ecosystem SDK
+Source: Vendor Newsroom
+Event Date: 2026-12-21
+Primary URL: https://example.com/npu
+[Technical Deep Dive]
+Key specifications:
+- Peak Efficiency: 12 TOPS/W
+- Power Budget: 5 W
+[ITEM METADATA]
+slot_category: 6
+paradigm_shift_category: HW-Board-System
+software_or_hardware_focus: HW
+
+[2]. Another Story
+Source: Example
+Event Date: 2026-12-21
+Primary URL: https://example.com/story2
+[ITEM METADATA]
+slot_category: 1-5
+paradigm_shift_category: Ecosystem
+software_or_hardware_focus: SW
+
+[SUMMARY & FORWARD-LOOKING OUTLOOK]
+1. **What changed today?** Should not be parsed as an article.
+"""
+    from main import extract_archive_summary
+    parsed_bracket = parse_articles_metadata(sample_bracket_md)
+    assert len(parsed_bracket) == 2, f"평문 [N]. 메타 파싱 오류: {len(parsed_bracket)}"
+    assert "Peak Efficiency" in parsed_bracket[0]["specs"], "평문 [Technical Deep Dive] 스펙 파싱 실패"
+    bracket_summaries = extract_archive_summary(sample_bracket_md, "2026-12-21")
+    assert len(bracket_summaries) == 2, f"평문 [N]. 아카이브 요약 추출 오류: {len(bracket_summaries)}"
 
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
         tmp_fom_path = tmp.name

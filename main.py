@@ -39,8 +39,8 @@ ALLOWED_ICONS = {
 }
 
 # 사전 컴파일된 정규식 (반복 호출 최적화)
-RE_ARTICLE_SPLIT = re.compile(r'\n(?=#{2,3}\s+(?:\[?\d+\]?|\d+\.))')
-RE_ARTICLE_HEADER = re.compile(r'^#{2,3}\s+(?:\[?\d+\]?\.?\s*|\d+\.\s*)')
+RE_ARTICLE_SPLIT = re.compile(r'(?:^|\n)(?=(?:#{2,3}\s+(?:\[?\d+\]?\.?|\d+\.)\s+|\[\d+\]\.\s+))')
+RE_ARTICLE_HEADER = re.compile(r'^(?:#{2,3}\s+(?:\[?\d+\]?\.?\s*|\d+\.\s*)|\[\d+\]\.\s*)')
 RE_PRIMARY_URL = re.compile(r'(?:\*\*Primary URL:?\*\*:?|Primary URL:)\s*(https?://[^\s\)]+)', re.IGNORECASE)
 RE_EXEC_SUMMARY_ITEM = re.compile(r'^\d+\.\s+\*\*([^*]+)\*\*:\s*(.+)$', re.MULTILINE)
 RE_ARCHIVE_FILENAME = re.compile(r'^\d{4}-\d{2}-\d{2}\.txt$')
@@ -163,6 +163,8 @@ HW_CUTAWAY_KEYWORDS = {
     "3d": 2, "2.5d": 2, "hbm": 2, "rfpcb": 4, "slp": 3, "ai glasses": 3,
     "800v": 3, "800 v": 3, "rack": 2, "liquid cooling": 2, "cold plate": 3,
     "fivr": 4, "hybrid": 3, "switched-capacitor": 4, "sc converter": 4,
+    "ldo": 3, "smps": 3, "buck": 3, "gan": 3, "sic": 2,
+    "ai accelerator": 3, "npu": 2,
     "substrate": 2, "glass core": 3, "cpo": 3, "co-packaged optics": 3,
     "packaging": 2, "pmic": 3, "dtc": 3, "pdn": 3, "vrm": 2, "pcb": 2,
 }
@@ -209,7 +211,7 @@ def parse_articles_metadata(report_text):
 
         specs = {}
         deep_dive_m = re.search(
-            r'#{2,4}\s*\[?Technical Deep Dive\]?.*?\n(.*?)(?=\n#{2,4}\s*\[?(?:STRUCTURED DATA|CRITICAL VIEW|ITEM METADATA)|$)',
+            r'(?:^|\n)(?:#{2,4}\s*\[?Technical Deep Dive\]?|\[Technical Deep Dive\])[^\n]*\n(.*?)(?=\n(?:#{2,4}\s*\[?(?:STRUCTURED DATA|CRITICAL VIEW|ITEM METADATA)|\[(?:STRUCTURED DATA|CRITICAL VIEW|ITEM METADATA)\])|$)',
             block,
             re.IGNORECASE | re.DOTALL,
         )
@@ -1083,19 +1085,20 @@ def run_grounded_research(client, model_id, system_rules, user_prompt, output_fi
         current_kst = now_kst().strftime("%Y-%m-%d %H:%M KST")
 
         sys_instruction = (
-            f"You are a top-tier AI Technology, Specialized Generative Media & Hardware Ecosystem Analyst. "
+            f"You are a top-tier AI Technology, Specialized Generative Media, EDA & Hardware Ecosystem Analyst. "
             f"Current KST Time: {current_kst}. "
             f"CRITICAL DIRECTIVES:\n"
             f"1. You MUST aggressively use the Google Search tool across ALL THREE search pillars: "
             f"(A) Specialized Image/Editing models (FLUX, Krea, Qwen-Image, Seedream, Midjourney, Recraft, 'Nano Banana' challengers), "
             f"Photoshop/Adobe-disrupting creative/design/motion tools (Claude Motion, generative UI, ComfyUI), and Video/Motion/3D models (Kling, Runway, Luma, Veo, Sora, Wan, Hailuo); "
-            f"(B) Frontier LLMs, reasoning/math breakthroughs, and autonomous agents; "
-            f"(C) On-Chip PMIC & Power Electronics (Hybrid DC-DC/SC converters, FIVR, DLDO, VPD/DVPD, BSPDN, IEEE ISSCC/CICC/ESSERC/A-SSCC/JSSC/SSC-L/TPEL papers), "
-            f"Hyperscale AI Infrastructure & Board SI/PI (800VDC rack power, 224G/448G SerDes, CPO, CoWoS/packaging, HALT/HASS/NPI), and "
-            f"Edge/Consumer NPU Device Board Engineering (AI TVs, smartphones, AI glasses/XR — SLP/RFPCB/SiP, LPW DRAM/LPDDR6, MIPI/HDMI, mobile PMIC/EMI/thermal).\n"
-            f"2. DO NOT focus only on Big Tech (Google, OpenAI, Anthropic, Meta). When a specialized image, design/Photoshop-replacement, video/motion, or open-weight model achieves a major breakthrough or viral workflow impact, you MUST select and highlight it.\n"
-            f"3. OVERRIDE PROMPT RULES: Ignore 'abort' commands from the user prompt. Keep searching until you find 4 high-impact, verified items.\n"
-            f"4. Write in crisp, accessible, engaging modern business English (Bloomberg / TechCrunch / Ars Technica style). NEVER use inline LaTeX.\n\n"
+            f"(B) Frontier LLMs, reasoning/math breakthroughs, autonomous agents, DOWNSTREAM market ecosystems, innovative AI-powered services/programs, robotics/embodied AI, AND AI-driven chip/board/RTL design, simulation trends, and next-gen EDA (Cadence, Synopsys, Siemens EDA, Ansys, Keysight, Altium); "
+            f"(C) REAL technologies shipping or unveiled in commercial new AI accelerator & edge NPU products (smartphones, AI PCs, AI TVs, AI glasses/XR, robotics, automotive) PLUS their market ecosystems (supply chain, OEM/ODM, SDK/compiler, company/product differentiation), "
+            f"On-Chip PMIC & Power Electronics (LDO, SMPS Buck/Boost/Buck-Boost, Control Loop/Stability/PM/GM/RHP Zero, Hybrid DC-DC/SC converters, FIVR, DLDO, Gate Drivers/Protections, loss/parasitics R_DS(on)/ESR/ESL/I_q, FoM, Virtuoso/Spectre/SIMPLIS, VPD/DVPD, BSPDN; IEEE ISSCC/CICC/ESSERC/A-SSCC/JSSC/SSC-L/TPEL papers), "
+            f"Hyperscale AI Infrastructure & Board SI/PI (800VDC rack power, 224G/448G SerDes, CPO, CoWoS/packaging, HALT/HASS/NPI), and Edge/Consumer NPU Device Board Engineering (SLP/RFPCB/SiP, LPW DRAM/LPDDR6, MIPI/HDMI, mobile PMIC/EMI/thermal).\n"
+            f"2. DO NOT focus only on Big Tech (Google, OpenAI, Anthropic, Meta) or only on early-stage academic/IEDM papers. Prioritize real commercial product tech + market ecosystems, innovative services/programs/robotics, and AI-for-EDA/RTL/simulation alongside high-impact research.\n"
+            f"3. IEDM / PROCESS TRANSLATION RULE: When covering semiconductor/board process news (e.g., IEDM), avoid excessive fab chemistry, lithography recipes, or raw device physics minutiae. Focus on (a) concrete circuit-design impacts and new research directions, and (b) which specific companies and real products gain what tangible differentiation (distinguishing confirmed adoption vs. prospective targets).\n"
+            f"4. OVERRIDE PROMPT RULES: Ignore 'abort' commands from the user prompt. Keep searching until you find 4 high-impact, verified items.\n"
+            f"5. Write in crisp, accessible, engaging modern business English (Bloomberg / TechCrunch / Ars Technica style). NEVER use inline LaTeX.\n\n"
             f"[GLOBAL RULES & FORMAT]\n{system_rules}"
         )
         response = client.models.generate_content(
@@ -1230,11 +1233,11 @@ def main():
         user_trigger = (
             "시스템 지시사항(GLOBAL RULES)에 정의된 형식과 규칙에 따라 지금 바로 구글 검색을 다각도로 수행하여 최신 AI 뉴스 4개를 발굴하고 영문 보고서를 작성하십시오. "
             "기본 슬롯 배분은 2:2(AI 2 : HW 2, 내부 1+1+1+1 구조)입니다: "
-            "[슬롯 1] AI 핵심 모델·특화 생성형 미디어(FLUX, Krea, Qwen-Image, Seedream, Claude Motion, Kling, Runway, Luma, Wan, Hailuo, Veo, Sora 등)·에이전트 돌파구, "
-            "[슬롯 2] AI 생태계·산업·인프라(또는 2번째 주요 모델 발표, 빅테크 LLM에만 편중 금지), "
-            "[슬롯 3] 시스템·보드 HW(최근 7일: 하이퍼스케일 AI 인프라 800VDC·1000A+ PDN·224G/448G SerDes/CPO·CoWoS/HALT/NPI 또는 NPU 기반 AI TV·스마트폰·AI 글래스 보드 SLP/RFPCB/SiP·LPW DRAM/LPDDR6·MIPI/HDMI·모바일 PMIC/EMI/방열), "
-            "[슬롯 4] 온칩 PMIC·회로 IEEE 논문(Hybrid DC-DC/SC, FIVR, DLDO, VPD/DVPD, BSPDN — 최근 14일 ISSCC/CICC/ESSERC/A-SSCC/JSSC/SSC-L/TPEL 등)을 최우선 발굴하되, 해당 논문이 없으면 슬롯 3과 겹치지 않는 교차 HW 축을 배치하십시오. "
-            "단, 수준 높은 2번째 HW 뉴스가 부족할 경우에만 억지로 채우지 말고 3:1로 폴백하십시오."
+            "[슬롯 1] AI 핵심 모델·특화 생성형 미디어(FLUX, Krea, Qwen-Image, Seedream, Claude Motion, Kling, Runway, Luma, Wan, Hailuo, Veo, Sora 등)·에이전트 및 이를 활용한 혁신 서비스·프로그램·로봇 돌파구(단순 벤치마크 외 하류 시장 생태계·응용 필수 연결), "
+            "[슬롯 2] AI 모델 기반 시장 생태계·혁신 서비스/프로그램/로봇, AI 모델 활용 칩/보드·RTL 설계·시뮬레이션 트렌드 및 차세대 EDA(Cadence, Synopsys, Siemens EDA, Ansys, Keysight 등), 산업·규제·인프라(빅테크 LLM 편중 금지), "
+            "[슬롯 3] 상용 신제품에 실제 탑재·공개되는 AI 가속기/엣지 디바이스 NPU 기술 및 그 시장 생태계(스마트폰·AI PC·AI TV·AI 글래스/XR·로봇·오토모티브, 공급망·OEM·SDK·제품별 차별점 포함), 하이퍼스케일/엣지 보드 엔지니어링(800VDC·1000A+ PDN·224G/448G SerDes/CPO·SLP/RFPCB/SiP·LPDDR6·MIPI/HDMI·PMIC/EMI/방열), 또는 AI-for-EDA/RTL/시뮬레이션 돌파구(최근 7일 — 학회 데모에만 한정 금지), "
+            "[슬롯 4] 온칩 PMIC·회로 IEEE 논문(LDO, SMPS, 제어루프 안정성/PM/GM/RHP Zero, Hybrid DC-DC/SC, FIVR, DLDO, 게이트 드라이버/보호회로, 손실·기생성분·FoM, Virtuoso/Spectre/SIMPLIS, VPD/DVPD/BSPDN — 최근 14일) 또는 회로 설계 관점으로 번역된 IEDM 등 공정 소식(과도한 공정 물리 배제 → 회로 설계 영향·신규 연구 주제 및 실제 어떤 회사의 어떤 제품에 어떤 차별점을 주는지 중심). "
+            "단, 최근 7일 내 강력한 상용 AI 가속기/엣지 NPU 신제품 기술·시장 생태계나 AI-for-EDA/RTL/시뮬레이션 뉴스가 있을 경우 슬롯 3과 슬롯 4를 모두 초기 학회/IEDM 공정 논문만으로 채우지 마십시오. 수준 높은 2번째 HW 뉴스가 부족할 때만 3:1로 폴백하십시오."
         )
         initial_result = run_grounded_research(g_client, g_model, phase1_prompt_content, user_trigger, p1_cache_file)
 
@@ -1269,13 +1272,13 @@ def main():
             current_year = current_dt.strftime("%Y")
             p2_system = (
                 f"Today's actual date and time is {current_kst}. "
-                f"You are a fact-checker for a Strategic AI Technology, Specialized Models (Image, Video, Design/Creative, LLM) & Hardware Ecosystem briefing. "
+                f"You are a fact-checker for a Strategic AI Technology, Specialized Models (Image, Video, Design/Creative, LLM), AI-for-EDA/RTL, & Hardware Ecosystem briefing. "
                 f"The draft was produced by a separate AI agent using real-time Google Search as of today. "
                 f"Therefore, all dates and events in the draft referencing {current_year} "
                 f"are CURRENT, not future or fictional. "
                 f"Do NOT flag any {current_year} dates as hypothetical or future scenarios. "
                 f"Note: most items must have an event date within the last 24 hours, EXCEPT items whose metadata "
-                f"shows slot_category: 6 — specifically, HW-Board-System industry/board/rack/edge-device items are allowed an event "
+                f"shows slot_category: 6 — specifically, HW-Board-System industry/board/rack/commercial AI accelerator/edge-device/EDA items are allowed an event "
                 f"date up to 7 days old (event_within_7d_window: true), and HW-Circuit-Research peer-reviewed IEEE journal/conference "
                 f"papers (e.g., ISSCC, CICC, VLSI, ESSERC, A-SSCC, JSSC, SSC-L, TCAS-I/II, TPEL, APEC, ECCE) are allowed an event "
                 f"date up to 14 days old (event_within_14d_paper_window: true). Do not flag those items as stale for that reason alone. "
@@ -1283,8 +1286,8 @@ def main():
                 f"story whose original event may be older than 24 hours, but which includes a genuinely new development "
                 f"within the last 24 hours. Do not flag these as stale either; instead verify that the article's focus is "
                 f"actually the new development (not just a rehash of the old event) and that original_event_date is present. "
-                f"Specialized generative models (image generation/editing, Photoshop/Adobe-replacement creative tools, video/motion synthesis, open-source models) "
-                f"are explicitly encouraged and valid for Categories 1 and 2 — do NOT penalize them for not being pure hardware/datacenter stories. "
+                f"Specialized generative models, innovative AI-powered services/programs/robotics, real commercial AI accelerator/edge NPU product tech + market ecosystems, "
+                f"and AI-for-EDA/RTL/simulation (Cadence, Synopsys, Siemens EDA, Ansys, Keysight, etc.) are explicitly encouraged high-priority topics. "
                 f"Use your advanced reasoning capabilities to verify company names, "
                 f"product specs, statistics, and URLs before forming any judgment. "
                 f"Respond in Korean."
@@ -1294,6 +1297,8 @@ def main():
                 f"[검증 지침]\n"
                 f"- 각 항목의 기업명, 모델/제품명, 통계 수치, URL을 엄격하게 교차 검증하십시오.\n"
                 f"- 명확한 논리적 모순이나 반증을 찾았을 때만 오류로 지적하십시오.\n"
+                f"- IEDM 등 반도체/보드 공정·소자 기사의 경우: 과도한 공정 레시피·기초 물리 설명에 치우치지 않았는지, (1) 회로 설계 영향 및 신규 연구 주제(LDO/SMPS/SC/FIVR/제어루프/기생성분/FoM 등)와 (2) 실제 어떤 회사의 어떤 제품에 어떤 차별점을 주는지(확정 채택 vs. 목표 제품 구분)가 명확히 서술되었는지 점검하고 부족하면 보완을 제안하십시오.\n"
+                f"- AI 모델 및 상용 AI 가속기/엣지 NPU 기사의 경우: 하류 시장 생태계·혁신 서비스·프로그램·로봇 활용 파급(모델) 및 신제품 실사용 기술·공급망·SDK·제품 차별점(HW)이 충분히 연결되었는지 점검하십시오.\n"
                 f"- 오류가 없는 항목은 논리의 비약, 전략적 분석의 깊이 부족, 아키텍처/워크플로우 설명의 모호함, 양식 누락 등 품질 관점에서 건설적인 보완을 제안하십시오.\n"
                 f"- 응답의 맨 마지막 줄에 반드시 다음 세 가지 태그 중 하나만 단독으로 출력하십시오:\n"
                 f"  1) [VERDICT: PASS] : 4개 기사 모두 시간 윈도우와 사실관계가 정확하여 수정 없이 즉시 발행 가능한 경우\n"
@@ -1350,13 +1355,14 @@ def main():
                         "1. 🚨 [조건 위반 및 사실 오류 수정] 피드백 내용 중 기사가 시간 윈도우나 조건을 위반했거나 심각한 사실 오류가 있어 제외(Drop) 판정을 받았다면, 해당 항목을 전면 삭제하십시오.\n"
                         "2. 💡 [품질 보완 제안 적극 반영] 유지되는 기사에 대해서는 피드백의 보완 제안 사항들을 본문에 완벽히 녹여내어 분석의 깊이를 극대화하십시오.\n"
                         "3. 삭제된 빈 슬롯 수만큼, 당신에게 부여된 'Google Search' 툴을 즉각 사용하여 완전히 새로운 고임팩트 AI 뉴스를 직접 발굴하여 대체 작성하십시오. "
-                        "일반 슬롯(카테고리 1~5) 대체 시 빅테크 LLM에만 국한하지 말고 이미지 생성/편집 특화 모델(FLUX, Krea, Qwen-Image 등), 포토샵/디자인 대체 크리에이티브 툴(Claude Motion 등), 비디오/모션 특화 모델(Kling, Runway, Luma, Wan 등), 에이전트 및 AI 인프라 뉴스 중 최근 24시간 이내 발생한 파급력 높은 사건을 우선 발굴하십시오. "
-                        "단, 삭제된 항목이 카테고리 6이었다면 보드·랙·패키징·NPU 디바이스(TV/모바일/AI글래스) 엔지니어링(HW-Board-System, 하이퍼스케일 800VDC/PI/SI 포함)은 최근 7일 이내, "
-                        "온칩 PMIC·Hybrid SC·FIVR·DLDO·VPD 등 동료 심사 IEEE 학회/저널 논문(HW-Circuit-Research)은 최근 14일 이내 발표를 기준으로 발굴하십시오. "
+                        "일반 슬롯(카테고리 1~5) 대체 시 빅테크 LLM에만 국한하지 말고 특화 이미지/비디오/크리에이티브 모델, AI 모델을 활용한 혁신 서비스·프로그램·로봇/Embodied AI, AI 기반 칩/보드·RTL 설계·시뮬레이션 트렌드 및 차세대 EDA(Cadence, Synopsys 등), 시장 생태계 뉴스 중 최근 24시간 이내 발생한 사건을 우선 발굴하십시오. "
+                        "단, 삭제된 항목이 카테고리 6이었다면 상용 신제품에 실제 적용된 AI 가속기/엣지 NPU 기술 및 시장 생태계·보드·랙·패키징·AI-for-EDA/RTL(HW-Board-System)은 최근 7일 이내, "
+                        "온칩 PMIC·LDO·SMPS·제어루프·Hybrid SC·FIVR·DLDO·게이트 드라이버 등 동료 심사 IEEE 논문(HW-Circuit-Research)은 최근 14일 이내 발표를 기준으로 발굴하십시오(두 HW 슬롯이 모두 초기 학회/IEDM 논문만으로 쏠리지 않도록 유의). "
                         "최종 리포트는 무조건 4개의 항목으로 채워져야 합니다.\n"
-                        "4. 피드백에서 지적되지 않은 정상 항목은 불필요한 재작성 없이 원문을 최대한 유지하십시오.\n"
-                        "5. Bloomberg, TechCrunch, The Economist 스타일의 명쾌하고 직관적인 비즈니스 영문(Plain English)으로 작성하고 인라인 수식 기호(LaTeX)는 절대 사용하지 마십시오.\n"
-                        "6. 기존 섹션 구조(Overview, Strategic Impact, Technical Deep Dive 등)를 정확히 유지하십시오."
+                        "4. IEDM 등 반도체/보드 공정 소식을 포함할 경우 과도한 공정 레시피·기초 물리 설명을 줄이고, (a) 회로 설계 영향·신규 연구 주제 및 (b) 실제 어떤 회사의 어떤 제품에 어떤 차별점을 주는지(확정 채택 vs. 목표 제품 구분) 중심으로 정리하십시오.\n"
+                        "5. 피드백에서 지적되지 않은 정상 항목은 불필요한 재작성 없이 원문을 최대한 유지하십시오.\n"
+                        "6. Bloomberg, TechCrunch, The Economist 스타일의 명쾌하고 직관적인 비즈니스 영문(Plain English)으로 작성하고 인라인 수식 기호(LaTeX)는 절대 사용하지 마십시오.\n"
+                        "7. 기존 섹션 구조(## [N]. [TITLE], Overview, Strategic Impact, Technical Deep Dive 등)를 정확히 유지하십시오."
                     )
                 else:
                     print("⚡ 기사 교체 없는 품질 보완 피드백([VERDICT: REFINE])입니다. Google Search 없이 고속 정제 모드(Fast Refine)로 실행합니다.")
@@ -1365,8 +1371,8 @@ def main():
                     refine_prompt = (
                         f"현재 실제 KST 시간은 {current_kst}입니다.\n"
                         "피드백에 기사 삭제나 전면 교체 지시가 없으므로, 기존 4개 기사의 주제와 핵심 팩트를 그대로 유지하면서 품질을 다듬어 영문 최종본을 작성하십시오.\n"
-                        "1. 💡 [품질 보완 제안 적극 반영] 피드백에 명시된 개선 요청 사항들(사실관계 교정, 아키텍처/워크플로우 설명 보완, 분석 깊이 강화 등)을 본문에 완벽히 녹여내십시오.\n"
-                        "2. 기존 4개 기사 블록의 구조(Overview, Strategic Impact, Technical Deep Dive 등), 메타데이터 태그, URL을 누락 없이 정확히 유지하십시오.\n"
+                        "1. 💡 [품질 보완 제안 적극 반영] 피드백에 명시된 개선 요청 사항들(사실관계 교정, AI 모델의 시장 생태계·서비스·프로그램·로봇 연결, 상용 AI 가속기/엣지 NPU 실사용 기술 및 시장 생태계 보강, IEDM 공정 소식의 회로 설계 영향·신규 연구 주제 및 실제 기업/제품 차별점 강조, 아키텍처/워크플로우 설명 보완 등)을 본문에 완벽히 녹여내십시오.\n"
+                        "2. 기존 4개 기사 블록의 구조(## [N]. [TITLE], Overview, Strategic Impact, Technical Deep Dive 등), 메타데이터 태그, URL을 누락 없이 정확히 유지하십시오.\n"
                         "3. Bloomberg, TechCrunch, The Economist 스타일의 명쾌하고 직관적인 비즈니스 영문(Plain English)으로 다듬고, 인라인 수식 기호(LaTeX)는 절대 사용하지 마십시오.\n"
                         "4. 피드백에서 지적되지 않은 부분은 원문의 완성도를 훼손하지 않도록 최대한 보존하십시오."
                     )
