@@ -51,6 +51,19 @@ def run_smoke_tests():
         "commercial new products",
         "market ecosystem",
         "robotics",
+        "EPEPS",
+        "ECTC",
+        "OFC",
+        "SIwave",
+        "HFSS",
+        "Sigrity X",
+        "COM",
+        "PSIJ",
+        "Google TPU",
+        "OCS",
+        "60:40",
+        "AX",
+        "undergraduate",
     ):
         assert required_phrase in news_prompt, f"prompt/news.txt 핵심 지침 누락: {required_phrase}"
 
