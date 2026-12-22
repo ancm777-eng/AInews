@@ -399,7 +399,6 @@
   <div class="concept-box">
     <h4>Key Practical Hardware &amp; SI/PI Concepts</h4>
     <ul>
-      <li><strong>Interposer vs. FC-BGA Path:</strong> Ultra-dense GPU–HBM4 links stay horizontally inside the silicon/RDL interposer; high-speed I/O and stepped-down power travel vertically through the organic FC-BGA substrate to the board.</li>
       <li><strong>Motherboard Current vs. Core Current (P = V·I):</strong> Hundreds to &gt;1,000 A at &lt;1 V flow <em>after</em> local VRMs/VPD; motherboard input rails carry far lower current at 12 V, 48 V, or 54 V.</li>
       <li><strong>Warpage &amp; T-glass Core:</strong> Silicon and polymer expand at different rates during reflow solder heat, causing bowing; low-expansion <span class="code-term" data-tip="열팽창을 낮춰 대형 기판의 휨(Warpage)을 억제하는 특수 유리섬유 코어 직물(Nittobo 점유율 약 90%)">T-glass</span> cloth keeps large 100–120 mm packages flat.</li>
       <li><strong>Trace Insertion Loss &amp; MLCC Decoupling:</strong> Longer traces across 20–22+ layers increase high-frequency insertion loss (IL) and parasitic R/L (V=IR, V=L·di/dt), requiring nearby <span class="code-term" data-tip="패키지 주변에 배치해 급격한 전류 스파이크를 흡수하고 전압 강하를 완화하는 적층세라믹커패시터">MLCCs</span> to suppress droop.</li>
@@ -408,56 +407,19 @@
 
   <figure class="hw-3d-figure">
   <div class="hw-3d-header">
-    <span class="hw-3d-title">Cutaway Architecture of an AI Accelerator FC-BGA Substrate Stack</span>
-    <span class="hw-3d-badge">Nano Banana 3 · 3D Cutaway</span>
+    <span class="hw-3d-title">Annotated Cutaway: AI Accelerator Chip–Package–Board Stack-Up</span>
+    <span class="hw-3d-badge">Nano Banana 3 · Annotated 3D</span>
   </div>
-  <div class="hw-3d-stage"><img class="hw-3d-img" src="../archive/images/2026-12-23-art3.webp" alt="Cutaway Architecture of an AI Accelerator FC-BGA Substrate Stack" loading="lazy"></div>
-  <figcaption class="hw-3d-caption">Isometric cross-section illustrating how a multi-layer ABF build-up film FC-BGA substrate bridges high-speed signals and heavy current between next-generation GPU dies, the silicon interposer, and the server motherboard.</figcaption>
-  <div class="hw-3d-legend"><div class="hw-3d-legend-item"><span class="legend-num">1</span><div><strong>Compute Dies &amp; HBM Stacks</strong><span>Silicon GPU dies and adjacent stacked high-bandwidth memory arrays attached through fine-pitch gold micro-bumps.</span></div></div><div class="hw-3d-legend-item"><span class="legend-num">2</span><div><strong>Silicon Interposer</strong><span>Thin soft blue routing layer carrying dense high-speed die-to-memory signals, transitioning downward through C4 solder bumps.</span></div></div><div class="hw-3d-legend-item"><span class="legend-num">3</span><div><strong>ABF FC-BGA Substrate</strong><span>Multi-layer sage green Ajinomoto Build-up Film insulating resin and rigid core integrating peach-copper power delivery planes, plated through-holes, and soft blue high-speed I/O micro-vias.</span></div></div><div class="hw-3d-legend-item"><span class="legend-num">4</span><div><strong>BGA Matrix &amp; Motherboard</strong><span>Uniform array of metallic solder balls coupling the package substrate to embedded copper power and signal planes inside the server PCB.</span></div></div></div>
+  <div class="hw-3d-stage"><img class="hw-3d-img" src="../archive/images/2026-12-23-art3.webp" alt="Annotated Cutaway: AI Accelerator Chip–Package–Board Stack-Up" loading="lazy" data-zoomable="true"><span class="hw-3d-zoom-hint" aria-hidden="true">Tap to zoom</span></div>
+  <figcaption class="hw-3d-caption">Maps the article&#x27;s core power, signal, and warpage constraints directly onto a Rubin-class FC-BGA package stack, replacing a separate block stack-up diagram.</figcaption>
+  <div class="arch-stack-flows"><span class="arch-flow-chip is-current">Power: 12V / 48V / 54V board rail → VRM/VPD → &lt;1V / &gt;1,000A die</span><span class="arch-flow-chip is-contention">Bottleneck: Reflow warpage, 48–56 wk lead time &amp; ~90% Nittobo T-glass</span></div>
 </figure>
 
   <h3 class="section-title">2. Architecture &amp; Performance</h3>
-  <p>This milestone advances the multi-year partnership NVIDIA and SEMCO signed at GTC 2026 Berlin covering GPU substrates, high-speed networking switches, and MLCCs. Scaling AI substrates to <strong>~100–120 mm per side</strong> (<strong>~10,000–14,400 mm²</strong>; LG Innotek unveiled a <strong>118×115 mm</strong>, 13,570 mm² sample) with <strong>20–22+ total layers</strong> multiplies routing complexity and consumes <strong>~10× more ABF resin</strong> per unit than PC substrates (Ajinomoto benchmark: 18 vs. 6 build-up layers).</p>
+  <p>This milestone advances the multi-year partnership NVIDIA and SEMCO signed at GTC 2026 Berlin covering GPU substrates, high-speed networking switches, and MLCCs. As mapped in the annotated cutaway above, scaling AI substrates to <strong>~100–120 mm per side</strong> (<strong>~10,000–14,400 mm²</strong>; LG Innotek unveiled a <strong>118×115 mm</strong>, 13,570 mm² sample) with <strong>20–22+ total layers</strong> multiplies routing complexity and consumes <strong>~10× more ABF resin</strong> per unit than PC substrates (Ajinomoto benchmark: 18 vs. 6 build-up layers).</p>
   <p>For SI/PI and package–board engineers, warpage, via stubs, T-glass selection, and MLCC placement must now be co-simulated before freezing BGA pin-outs. A late layout respin no longer costs a quarter—it risks facing a <strong>48–56 week</strong> substrate lead time (~4×–4.7× longer than the ~12-week baseline).</p>
 
-  <div class="arch-diagram-wrap">
-    <div class="arch-diagram-title">Physical Cross-Section: AI Accelerator Chip–Package–Board Stack-Up</div>
-    <div class="arch-diagram-stage">
-      <div class="arch-stack">
-        <div class="arch-layer tone-peach">
-          <span class="arch-layer-tag">Top Dies</span>
-          <div class="arch-layer-body"><strong>Compute GPU + HBM4 Stacks</strong><span>Local &lt;1 V core power after local regulation (&gt;1,000 A class).</span></div>
-          <span class="arch-layer-metric">High Current</span>
-        </div>
-        <div class="arch-layer tone-yellow">
-          <span class="arch-layer-tag">Interposer</span>
-          <div class="arch-layer-body"><strong>Silicon / RDL Interposer (CoWoS / EMIB)</strong><span>Ultra-short, dense horizontal GPU-to-HBM4 data links.</span></div>
-          <span class="arch-layer-metric">Short Horizontal Path</span>
-        </div>
-        <div class="arch-stack-split">
-          <div class="arch-layer tone-blue is-contention">
-            <span class="arch-layer-tag">Substrate</span>
-            <div class="arch-layer-body"><strong>ABF / FC-BGA + T-glass Core</strong><span>20–22+ total layers; warpage &amp; IL sign-off bottleneck.</span></div>
-          </div>
-          <div class="arch-layer tone-green is-contention">
-            <span class="arch-layer-tag">Passives</span>
-            <div class="arch-layer-body"><strong>MLCC Decoupling Capacitors</strong><span>Absorbs fast L·di/dt spikes near package footprint.</span></div>
-          </div>
-        </div>
-        <div class="arch-layer tone-neutral">
-          <span class="arch-layer-tag">Board</span>
-          <div class="arch-layer-body"><strong>Server Motherboard (12 V / 48 V / 54 V Input)</strong><span>Lower input current upstream of VRM / VPD stage (P = V·I).</span></div>
-          <span class="arch-layer-metric">48–56 Wk Lead Time</span>
-        </div>
-      </div>
-      <div class="arch-stack-flows">
-        <span class="arch-flow-chip is-current">Power: High-V board rail → VRM/VPD → Low-V/High-I die</span>
-        <span class="arch-flow-chip is-contention">Bottleneck: Thermal warpage &amp; Nittobo T-glass (~90% share)</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="chart-row">
+<div class="chart-row">
     <div class="chart-container"><div id="chart-art3-1"></div>
       <div class="chart-fallback"><svg class="chart-fallback-svg" viewBox="0 0 560 175" role="img" aria-label="Static chart data fallback"><line x1="34" y1="131" x2="544" y2="131" stroke="#d1d5db" stroke-width="1"/><rect x="102.0" y="107.9" width="34.0" height="23.1" rx="3" fill="#5b7c99"/><text x="119.0" y="103.9" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#1f2937">10</text><text x="119.0" y="147" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#4b5563">H2 2026</text><rect x="272.0" y="82.5" width="34.0" height="48.5" rx="3" fill="#5b7c99"/><text x="289.0" y="78.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#1f2937">21</text><text x="289.0" y="147" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#4b5563">2027E</text><rect x="442.0" y="34.0" width="34.0" height="97.0" rx="3" fill="#5b7c99"/><text x="459.0" y="30.0" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#1f2937">42</text><text x="459.0" y="147" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#4b5563">2028E</text></svg><table class="chart-fallback-table"><thead><tr><th>Category</th><th>Shortage (%)</th></tr></thead><tbody><tr><td>H2 2026</td><td>10</td></tr><tr><td>2027E</td><td>21</td></tr><tr><td>2028E</td><td>42</td></tr></tbody></table></div></div>
     <div class="chart-container"><div id="chart-art3-2"></div>

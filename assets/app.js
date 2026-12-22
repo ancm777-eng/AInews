@@ -323,4 +323,63 @@
             }
         });
     })();
+
+    // 7. Click-to-Zoom Lightbox for Annotated 3D Cutaway Diagrams
+    (function initImageLightbox() {
+        var zoomImgs = document.querySelectorAll('.hw-3d-img[data-zoomable="true"], .hw-3d-img');
+        if (!zoomImgs.length) return;
+
+        var modal = document.createElement('div');
+        modal.className = 'img-lightbox';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-label', 'Expanded technical diagram');
+        modal.innerHTML =
+            '<div class="img-lightbox-inner">' +
+            '<button type="button" class="img-lightbox-close" aria-label="Close diagram">×</button>' +
+            '<img class="img-lightbox-img" src="" alt="">' +
+            '<div class="img-lightbox-caption"></div>' +
+            '</div>';
+        document.body.appendChild(modal);
+
+        var modalImg = modal.querySelector('.img-lightbox-img');
+        var modalCap = modal.querySelector('.img-lightbox-caption');
+        var closeBtn = modal.querySelector('.img-lightbox-close');
+
+        function closeModal() {
+            modal.classList.remove('is-open');
+            document.body.style.overflow = '';
+        }
+
+        function openModal(img) {
+            modalImg.src = img.currentSrc || img.src;
+            modalImg.alt = img.alt || 'Expanded hardware diagram';
+            modalCap.textContent = img.alt || '';
+            modal.classList.add('is-open');
+            document.body.style.overflow = 'hidden';
+            closeBtn.focus();
+        }
+
+        zoomImgs.forEach(function (img) {
+            img.addEventListener('click', function () { openModal(img); });
+            img.addEventListener('keydown', function (ev) {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    openModal(img);
+                }
+            });
+            if (!img.hasAttribute('tabindex')) img.setAttribute('tabindex', '0');
+            if (!img.hasAttribute('role')) img.setAttribute('role', 'button');
+        });
+
+        closeBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', function (ev) {
+            if (ev.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape' && modal.classList.contains('is-open')) {
+                closeModal();
+            }
+        });
+    })();
 })();

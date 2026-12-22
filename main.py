@@ -344,7 +344,7 @@ def generate_hw_3d_illustration(
     images_dir="archive/images",
     cache_file="trial/hw_visual.json",
 ):
-    """Generate 1 text-free 3D hardware cutaway illustration via Nano Banana 3 (with NB 2.1 fallback)."""
+    """Generate 1 annotated 3D hardware cutaway diagram via Nano Banana 3 (with NB 2.1 fallback)."""
     if not candidate:
         return None
 
@@ -361,16 +361,18 @@ def generate_hw_3d_illustration(
 
     try:
         planner_prompt = (
-            "Design a clean, text-free 3D isometric engineering cutaway illustration prompt for the hardware technology below.\n"
+            "Design an ANNOTATED 3D isometric engineering cutaway diagram prompt that maps key concepts and specs from the article directly onto the physical structure (so this diagram replaces redundant stack-up block diagrams and duplicated prose).\n"
             "Rules:\n"
-            "1. The image MUST contain ZERO text, ZERO letters, ZERO numbers, ZERO labels, ZERO watermarks, and ZERO callout lines.\n"
-            "2. Use a clean warm off-white studio background (#fbfbfa), minimalist modern technical editorial style (Stripe/Apple engineering cutaway aesthetic), "
-            "and soft pastel color coding (warm peach/copper for power delivery, soft blue for high-speed signals/logic, sage green for thermal/substrate, gold/silicon metallic accents).\n"
-            "3. Show physical cross-section layers clearly (e.g., die, micro-bumps, interposer, substrate, PCB planes, VPD underside regulator, or compact RFPCB/SiP stack).\n"
-            "4. Also provide 3–4 numbered English legend items that will be rendered outside the image in HTML.\n\n"
+            "1. Keep the 3D cutaway slightly compact in the center of a clean warm off-white studio background (#fbfbfa), leaving generous empty whitespace margins on BOTH the left and right sides.\n"
+            "2. Use a minimalist modern technical editorial style (Apple/Stripe engineering cutaway aesthetic) and soft pastel color coding (warm peach/copper for power delivery, soft blue for high-speed signals/logic, sage green for thermal/substrate, gold/silicon metallic accents).\n"
+            "3. Show physical cross-section layers clearly (e.g., die, micro-bumps, interposer, substrate, MLCCs, PCB planes, VPD underside regulator, or compact RFPCB/SiP stack).\n"
+            "4. Include 4–5 crisp, large, bold dark-charcoal (#1e293b) English sans-serif callouts neatly arranged in the left and right margins with thin clean leader lines and small endpoint dots pointing accurately to each corresponding layer/component. "
+            "Each callout MUST be strictly 2 short lines: Line 1 = short component name (2–4 words), Line 2 = 1 concrete spec or role from the article (3–6 words). Typography must be large enough to read effortlessly on a smartphone screen. ZERO paragraphs, ZERO watermarks, ZERO overlapping text.\n"
+            "5. Provide 1–2 concise flow/bottleneck summary chips (kind in: current, thermal, signal, contention) to render under the image in HTML.\n\n"
             f"Article Title: {candidate['title']}\n"
             f"Article Excerpt:\n{candidate.get('raw_block', '')[:2200]}\n\n"
-            'Return strict JSON with keys: "image_prompt", "figure_title", "caption", "legend" (list of {"num", "label", "detail"}).'
+            'Return strict JSON with keys: "image_prompt", "figure_title", "caption" (1 concise sentence), '
+            '"callouts" (list of 4–5 {"label", "detail"}), "flows" (list of 1–2 {"kind", "text"}).'
         )
         plan_resp = g_client.models.generate_content(
             model=g_model,
@@ -383,7 +385,9 @@ def generate_hw_3d_illustration(
         plan_data = json.loads(plan_resp.text)
         image_prompt = (
             plan_data["image_prompt"].strip()
-            + " Strictly no text, no letters, no numbers, no labels, no annotations, clean warm off-white studio background."
+            + " Crisp, legible, bold dark-charcoal sans-serif English callouts placed cleanly in generous left and right whitespace margins, "
+            "connected by thin dark-slate leader lines with small dots touching exact physical layers. "
+            "Large enough to read on mobile. Strictly zero overlapping text, zero typos, zero watermarks, clean warm off-white studio background (#fbfbfa)."
         )
 
         img_client = genai.Client(
@@ -396,7 +400,7 @@ def generate_hw_3d_illustration(
 
         for img_model in ("gemini-nano-banana-3", "gemini-nano-banana-2.1"):
             try:
-                print(f"🎨 Generating Hybrid HW 3D cutaway via {img_model} (Article {candidate['index']})...")
+                print(f"🎨 Generating Annotated HW 3D cutaway via {img_model} (Article {candidate['index']})...")
                 kwargs = {
                     "model": img_model,
                     "input": image_prompt,
@@ -424,7 +428,7 @@ def generate_hw_3d_illustration(
         if PILImage is not None:
             out_path = os.path.join(images_dir, f"{base_name}.webp")
             with PILImage.open(BytesIO(raw_bytes)) as im:
-                im.convert("RGB").save(out_path, format="WEBP", quality=84, method=6)
+                im.convert("RGB").save(out_path, format="WEBP", quality=88, method=6)
         else:
             out_path = os.path.join(images_dir, f"{base_name}.png")
             with open(out_path, "wb") as f:
@@ -435,15 +439,18 @@ def generate_hw_3d_illustration(
             "date": today_str,
             "article_index": candidate["index"],
             "rel_path": rel_path,
-            "figure_title": plan_data.get("figure_title", "3D Physical Architecture Cutaway"),
+            "figure_title": plan_data.get("figure_title", "Annotated 3D Physical Architecture Cutaway"),
             "caption": plan_data.get("caption", ""),
-            "legend": plan_data.get("legend", [])[:4],
+            "annotated": True,
+            "callouts": plan_data.get("callouts", [])[:5],
+            "flows": plan_data.get("flows", [])[:2],
+            "legend": [],
             "model": used_model,
         }
         os.makedirs(os.path.dirname(cache_file) or ".", exist_ok=True)
         with open(cache_file, "w", encoding="utf-8") as f:
             json.dump(meta, f, ensure_ascii=False, indent=2)
-        print(f"✅ Hybrid HW 3D visual saved to {rel_path} (Model: {used_model})")
+        print(f"✅ Annotated HW 3D visual saved to {rel_path} (Model: {used_model})")
         return meta
     except Exception as exc:
         print(f"⚠️ Hybrid HW 3D visual generation failed ({exc}). Omitting 3D illustration cleanly without SVG fallback.")
@@ -451,7 +458,7 @@ def generate_hw_3d_illustration(
 
 
 def inject_hw_3d_figure(articles_html, visual_meta, asset_prefix=""):
-    """Inject a generated 3D cutaway figure + HTML legend into the target HW article."""
+    """Inject a generated 3D cutaway figure (annotated or legacy legend) into the target HW article."""
     cleaned = articles_html
     if not visual_meta or not visual_meta.get("rel_path"):
         return re.sub(r'\s*<!--\s*HW_3D_FIGURE_SLOT\s*-->', '', cleaned)
@@ -460,10 +467,26 @@ def inject_hw_3d_figure(articles_html, visual_meta, asset_prefix=""):
     img_src = html.escape(f"{asset_prefix}{visual_meta['rel_path']}", quote=True)
     fig_title = html.escape(visual_meta.get("figure_title", "3D Physical Cutaway"))
     caption = html.escape(visual_meta.get("caption", ""))
-    model_badge = "Nano Banana 3 · 3D Cutaway" if "3" in str(visual_meta.get("model", "")) else "Nano Banana · 3D Cutaway"
+    is_annotated = bool(visual_meta.get("annotated"))
+    is_nb3 = "3" in str(visual_meta.get("model", ""))
+    if is_annotated:
+        model_badge = "Nano Banana 3 · Annotated 3D" if is_nb3 else "Nano Banana · Annotated 3D"
+    else:
+        model_badge = "Nano Banana 3 · 3D Cutaway" if is_nb3 else "Nano Banana · 3D Cutaway"
+
+    allowed_flow_kinds = {"thermal", "current", "signal", "contention"}
+    flow_chips = []
+    for flow in (visual_meta.get("flows") or [])[:3]:
+        kind = str(flow.get("kind", "contention")).strip().lower()
+        if kind not in allowed_flow_kinds:
+            kind = "contention"
+        flow_text = html.escape(str(flow.get("text", "")).strip())
+        if flow_text:
+            flow_chips.append(f'<span class="arch-flow-chip is-{kind}">{flow_text}</span>')
+    flows_html = f'\n  <div class="arch-stack-flows">{"".join(flow_chips)}</div>' if flow_chips else ""
 
     legend_items = []
-    for i, item in enumerate(visual_meta.get("legend", [])[:4], start=1):
+    for i, item in enumerate((visual_meta.get("legend") or [])[:4], start=1):
         num = html.escape(str(item.get("num", i)))
         label = html.escape(str(item.get("label", "")))
         detail = html.escape(str(item.get("detail", "")))
@@ -473,7 +496,7 @@ def inject_hw_3d_figure(articles_html, visual_meta, asset_prefix=""):
             f'<div><strong>{label}</strong><span>{detail}</span></div>'
             f'</div>'
         )
-    legend_html = f'<div class="hw-3d-legend">{"".join(legend_items)}</div>' if legend_items else ""
+    legend_html = f'\n  <div class="hw-3d-legend">{"".join(legend_items)}</div>' if legend_items else ""
 
     figure_html = (
         f'<figure class="hw-3d-figure">\n'
@@ -481,9 +504,11 @@ def inject_hw_3d_figure(articles_html, visual_meta, asset_prefix=""):
         f'    <span class="hw-3d-title">{fig_title}</span>\n'
         f'    <span class="hw-3d-badge">{model_badge}</span>\n'
         f'  </div>\n'
-        f'  <div class="hw-3d-stage"><img class="hw-3d-img" src="{img_src}" alt="{fig_title}" loading="lazy"></div>\n'
-        f'  <figcaption class="hw-3d-caption">{caption}</figcaption>\n'
-        f'  {legend_html}\n'
+        f'  <div class="hw-3d-stage">'
+        f'<img class="hw-3d-img" src="{img_src}" alt="{fig_title}" loading="lazy" data-zoomable="true">'
+        f'<span class="hw-3d-zoom-hint" aria-hidden="true">Tap to zoom</span>'
+        f'</div>\n'
+        f'  <figcaption class="hw-3d-caption">{caption}</figcaption>{flows_html}{legend_html}\n'
         f'</figure>'
     )
 
@@ -650,10 +675,20 @@ def validate_articles_content(text):
         if 'concept-box' in art_body:
             has_visual = any(
                 cls in art_body
-                for cls in ('arch-diagram-wrap', 'interactive-diagram', 'arch-stack', 'arch-compare', 'arch-flow', 'chart-container', 'stat-grid')
+                for cls in (
+                    'HW_3D_FIGURE_SLOT',
+                    'hw-3d-figure',
+                    'arch-diagram-wrap',
+                    'interactive-diagram',
+                    'arch-stack',
+                    'arch-compare',
+                    'arch-flow',
+                    'chart-container',
+                    'stat-grid',
+                )
             )
             if not has_visual:
-                raise ValueError("HW 기사(concept-box 포함)에 시각화 블록(arch-stack / arch-compare / arch-flow / interactive-diagram / chart-container / stat-grid)이 누락되었습니다.")
+                raise ValueError("HW 기사(concept-box 포함)에 시각화 블록(HW_3D_FIGURE_SLOT / arch-stack / arch-compare / arch-flow / interactive-diagram / chart-container / stat-grid)이 누락되었습니다.")
 
 
 def _ensure_takeaways_id(articles_html):
@@ -1607,6 +1642,28 @@ def main():
     print(f"Generating article content using model: {gemini_model_id}...")
 
     base_user_prompt = f"다음 데이터를 바탕으로 시스템 지시사항에 맞춰 4개 기사(<article>) 블록과 마무리 Bento Grid(<section class=\"bento-grid-wrap\">)만 생성하십시오:\n\n{final_content}"
+    if hw_visual_meta and hw_visual_meta.get("rel_path"):
+        callout_lines = [
+            f"- {c.get('label', '')}: {c.get('detail', '')}"
+            for c in (hw_visual_meta.get("callouts") or [])[:5]
+            if c.get("label")
+        ]
+        flow_lines = [
+            f"- {fl.get('text', '')}"
+            for fl in (hw_visual_meta.get("flows") or [])[:2]
+            if fl.get("text")
+        ]
+        detail_hint = ""
+        if callout_lines or flow_lines:
+            detail_hint = "\n포함된 라벨/흐름 요약:\n" + "\n".join(callout_lines + flow_lines)
+        base_user_prompt += (
+            f"\n\n[🖼️ 주석 포함 3D 단면 구조도 중복 방지 지시]\n"
+            f"- 기사 #{hw_visual_meta['article_index']}(`art{hw_visual_meta['article_index']}`)에는 이미 핵심 명칭·수치·흐름 라벨이 직접 표기된 주석 3D 단면 구조도가 `<!-- HW_3D_FIGURE_SLOT -->` 위치에 삽입됩니다."
+            f"{detail_hint}\n"
+            f"- 따라서 해당 기사에는 **동일한 물리 적층 구조를 반복하는 `.arch-stack` 블록을 절대 중복 생성하지 말고**, "
+            f"`concept-box`와 본문에서도 그림에 이미 라벨링된 단순 층별 나열을 반복하지 마십시오. "
+            f"대신 본문에서 위 단면도를 자연스럽게 참조하고 EE 원리(`V=IR`, `L·di/dt`, 휨/손실), 수치 차트(ECharts), `.arch-compare`, 실무 설계 시사점에 집중하십시오."
+        )
     user_prompt = base_user_prompt
 
     articles_content = None

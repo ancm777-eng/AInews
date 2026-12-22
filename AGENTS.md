@@ -63,5 +63,6 @@
 ## 4. Antigravity & Pipeline Execution Instructions
 
 - 자동 일일 브리핑(GitHub Actions)은 `origin/main`의 [prompt/news.txt](prompt/news.txt), [prompt/html_content.txt](prompt/html_content.txt), [main.py](main.py)를 직접 읽습니다. 기준 변경 시 이 세 파일과 본 `AGENTS.md`를 항상 함께 동기화합니다.
+- HW 3D 단면 일러스트([main.py](main.py) `generate_hw_3d_illustration`)는 단순 장식용 무라벨 그림이 아니라, **핵심 부품 명칭·기사 수치·리더선이 포함된 Annotated 3D 구조도**로 생성해 중복되는 `.arch-stack` 적층 도식과 단순 층별 설명 본문을 대체합니다.
 - 영문 브리핑 본문(`data/*.txt`, `index.html`)에는 인라인 LaTeX(`$...$`)를 쓰지 않고 평문/유니코드/백틱 표기(`R_DS(on)`, `I²R`, `L·di/dt`)를 유지합니다.
 - 변경 후에는 [test_pipeline.py](test_pipeline.py) 스모크 테스트로 필수 문자열, 아카이브 중복 필터 파서, HTML 검증기, 트랙 배지(`.track-ai`, `.track-eco`, `.track-hw`, `.track-edge`, `.track-pmic`) 정합성을 확인합니다.

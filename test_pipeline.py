@@ -311,6 +311,35 @@ software_or_hardware_focus: SW
 
     # 5. 회귀 테스트: 스크립트 절단, 누락된 차트 스크립트, 중첩 정규화, 가로형 차트, .stat-val, index.html 검증
     assert ".stat-val" in style_css, "assets/style.css에 .stat-val 스타일 누락"
+    assert ".img-lightbox" in style_css, "assets/style.css에 .img-lightbox 스타일 누락"
+
+    annotated_visual = {
+        "article_index": 2,
+        "rel_path": "archive/images/2026-12-23-art2.webp",
+        "figure_title": "Annotated 3D Stack Cutaway",
+        "caption": "Maps specs directly onto the stack.",
+        "annotated": True,
+        "flows": [{"kind": "current", "text": "Power: 48V -> <1V"}],
+        "legend": [],
+        "model": "gemini-nano-banana-3",
+    }
+    with_annotated_3d = inject_hw_3d_figure(with_source, annotated_visual, asset_prefix="")
+    assert "Nano Banana 3 · Annotated 3D" in with_annotated_3d, "Annotated 3D 배지 누락"
+    assert 'data-zoomable="true"' in with_annotated_3d, "확대 보기 data-zoomable 속성 누락"
+    assert "arch-flow-chip is-current" in with_annotated_3d, "흐름 칩(arch-flow-chip) 렌더링 누락"
+    assert 'class="hw-3d-legend"' not in with_annotated_3d, "주석형(빈 legend)에서 불필요한 범례가 렌더링됨"
+
+    slot_only_hw_html = (
+        '<article class="paper-section" id="art1"><h2>A</h2></article>'
+        '<article class="paper-section" id="art2"><h2>HW</h2>'
+        '<div class="concept-box"><h4>Concepts</h4><ul><li><strong>VPD:</strong> Power.</li></ul></div>'
+        '<!-- HW_3D_FIGURE_SLOT -->'
+        '</article>'
+        '<article class="paper-section" id="art3"><h2>C</h2></article>'
+        '<article class="paper-section" id="art4"><h2>D</h2></article>'
+        '<section class="bento-grid-wrap"><h2>Takeaways</h2></section>'
+    )
+    validate_articles_content(slot_only_hw_html)
 
     fenced_with_trailing_script = (
         "```html\n<article id=\"art1\"><h2>A</h2></article>\n"
@@ -370,7 +399,7 @@ software_or_hardware_focus: SW
         validate_articles_content(live_main_pre_fallback)
 
     print("✅ 4. Phase 5 HTML validator, interactive diagrams, 3D figure injection, source bars & assembly verified.")
-    print("✅ 5. Chart script truncation, missing-script, normalization, horizontal-bar & live index.html regressions verified.")
+    print("✅ 5. Chart script truncation, missing-script, normalization, horizontal-bar, annotated 3D & live index.html regressions verified.")
     print("🎉 All smoke tests passed successfully!")
 
 
