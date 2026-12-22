@@ -559,8 +559,14 @@ def _strip_markdown_fence(text):
 
     first_article = cleaned.find("<article")
     last_section = cleaned.rfind("</section>")
-    if first_article != -1 and last_section != -1 and last_section > first_article:
-        cleaned = cleaned[first_article:last_section + len("</section>")].strip()
+    last_script = cleaned.rfind("</script>")
+    if first_article != -1:
+        end_pos = last_section + len("</section>") if last_section > first_article else -1
+        tail_start = end_pos if end_pos != -1 else first_article
+        if last_script > tail_start and "<script" in cleaned[tail_start:last_script + len("</script>")].lower():
+            end_pos = last_script + len("</script>")
+        if end_pos != -1:
+            cleaned = cleaned[first_article:end_pos].strip()
 
     return cleaned
 
@@ -586,11 +592,34 @@ def validate_articles_content(text):
         if icon not in ALLOWED_ICONS:
             raise ValueError(f"허용되지 않은 SVG 아이콘 ID 사용: {icon} (허용 목록: {sorted(ALLOWED_ICONS)})")
 
-    container_ids = set(re.findall(r'id="(chart-art\d+-[a-zA-Z0-9]+)"', stripped))
-    script_target_ids = set(re.findall(r"getElementById\(['\"](chart-art\d+-[a-zA-Z0-9]+)['\"]\)", stripped))
-    if script_target_ids and not script_target_ids.issubset(container_ids):
-        diff = script_target_ids - container_ids
-        raise ValueError(f"스크립트 대상 DOM ID가 HTML 컨테이너에 존재하지 않음: {diff}")
+    container_id_list = re.findall(r'id=["\'](chart-art\d+-[a-zA-Z0-9_-]+)["\']', stripped)
+    if len(container_id_list) != len(set(container_id_list)):
+        dupes = sorted({cid for cid in container_id_list if container_id_list.count(cid) > 1})
+        raise ValueError(f"중복된 차트 컨테이너 ID가 존재합니다: {dupes}")
+    container_ids = set(container_id_list)
+
+    script_blocks = re.findall(r'<script\b[^>]*>(.*?)</script>', stripped, re.IGNORECASE | re.DOTALL)
+    script_target_ids = set()
+    id_to_scripts = {}
+    for sb in script_blocks:
+        found_in_block = set(re.findall(r"getElementById\(\s*['\"](chart-art\d+-[a-zA-Z0-9_-]+)['\"]\s*\)", sb))
+        found_in_block.update(re.findall(r"querySelector\(\s*['\"]#(chart-art\d+-[a-zA-Z0-9_-]+)['\"]\s*\)", sb))
+        for cid in found_in_block:
+            script_target_ids.add(cid)
+            id_to_scripts.setdefault(cid, []).append(sb)
+
+    missing_scripts = container_ids - script_target_ids
+    if missing_scripts:
+        raise ValueError(f"차트 컨테이너에 대응하는 ECharts 초기화 <script>가 누락되어 빈 박스로 표시됩니다: {sorted(missing_scripts)}")
+
+    orphan_scripts = script_target_ids - container_ids
+    if orphan_scripts:
+        raise ValueError(f"스크립트 대상 DOM ID가 HTML 컨테이너에 존재하지 않음: {sorted(orphan_scripts)}")
+
+    for cid in sorted(container_ids):
+        blocks = id_to_scripts.get(cid, [])
+        if not any(("echarts.init" in sb and "setOption(" in sb) for sb in blocks):
+            raise ValueError(f"차트({cid}) 초기화 스크립트에 echarts.init 또는 setOption 호출이 누락되었습니다.")
 
     chart_data_matches = re.findall(r'data\s*:\s*\[([\d\s,\.]+)\]', stripped)
     for data_str in chart_data_matches:
@@ -779,7 +808,7 @@ def _extract_js_numbers(array_literal):
 def _extract_echarts_specs(articles_html):
     """Extract {chart_id: {labels: [...], series: [(name, [vals...])]}} from inline ECharts scripts."""
     specs = {}
-    for script_match in re.finditer(r'<script\b[^>]*>(.*?)</script>', articles_html, re.DOTALL):
+    for script_match in re.finditer(r'<script\b[^>]*>(.*?)</script>', articles_html, re.IGNORECASE | re.DOTALL):
         script_body = script_match.group(1)
         var_to_id = {}
         for init_match in re.finditer(
@@ -797,25 +826,44 @@ def _extract_echarts_specs(articles_html):
             if el_var in var_to_id:
                 chart_to_el[echart_match.group(1)] = var_to_id[el_var]
 
+        for inline_var_match in re.finditer(
+            r"(?:var|let|const)\s+([a-zA-Z_$][\w$]*)\s*=\s*echarts\.init\(\s*document\.getElementById\(\s*['\"](chart-[^'\"]+)['\"]\s*\)",
+            script_body,
+        ):
+            chart_to_el[inline_var_match.group(1)] = inline_var_match.group(2)
+
+        option_targets = []
         for set_match in re.finditer(r'([a-zA-Z_$][\w$]*)\.setOption\s*\(\s*\{', script_body):
             chart_var = set_match.group(1)
             chart_id = chart_to_el.get(chart_var)
-            if not chart_id:
-                continue
-            obj_start = set_match.end() - 1
+            if chart_id:
+                option_targets.append((chart_id, set_match.end() - 1))
+
+        for chained_match in re.finditer(
+            r"echarts\.init\(\s*document\.getElementById\(\s*['\"](chart-[^'\"]+)['\"]\s*\)(?:\s*,\s*[^;)]*)?\s*\)\.setOption\s*\(\s*\{",
+            script_body,
+            re.DOTALL,
+        ):
+            option_targets.append((chained_match.group(1), chained_match.end() - 1))
+
+        for chart_id, obj_start in option_targets:
             option_block = _find_balanced_block(script_body, obj_start, "{", "}")
             if not option_block:
                 continue
 
             labels = []
-            xaxis_match = re.search(r'\bxAxis\s*:\s*\{', option_block)
-            if xaxis_match:
-                xaxis_block = _find_balanced_block(option_block, xaxis_match.end() - 1, "{", "}")
-                if xaxis_block:
-                    xdata_match = re.search(r'\bdata\s*:\s*\[', xaxis_block)
-                    if xdata_match:
-                        xdata_arr = _find_balanced_block(xaxis_block, xdata_match.end() - 1, "[", "]")
-                        labels = _extract_js_strings(xdata_arr)
+            for axis_key in ("xAxis", "yAxis"):
+                axis_match = re.search(rf'\b{axis_key}\s*:\s*\{{', option_block)
+                if axis_match:
+                    axis_block = _find_balanced_block(option_block, axis_match.end() - 1, "{", "}")
+                    if axis_block:
+                        adata_match = re.search(r'\bdata\s*:\s*\[', axis_block)
+                        if adata_match:
+                            adata_arr = _find_balanced_block(axis_block, adata_match.end() - 1, "[", "]")
+                            candidate_labels = _extract_js_strings(adata_arr)
+                            if candidate_labels:
+                                labels = candidate_labels
+                                break
 
             series_list = []
             series_match = re.search(r'\bseries\s*:\s*\[', option_block)
@@ -914,6 +962,23 @@ def _render_chart_fallback_html(spec):
     return f'<div class="chart-fallback">{"".join(svg_parts)}{table_html}</div>'
 
 
+def normalize_chart_containers(articles_html):
+    """Rewrite direct <div class="chart-container" id="chart-..."></div> into nested wrapper markup."""
+    def _rewrite(match):
+        attrs = match.group(1)
+        class_m = re.search(r'\bclass=["\']([^"\']*)["\']', attrs, re.IGNORECASE)
+        id_m = re.search(r'\bid=["\'](chart-art\d+-[a-zA-Z0-9_-]+)["\']', attrs, re.IGNORECASE)
+        if not class_m or not id_m:
+            return match.group(0)
+        classes = class_m.group(1).split()
+        if "chart-container" not in classes:
+            return match.group(0)
+        chart_id = id_m.group(1)
+        return f'<div class="chart-container"><div id="{chart_id}"></div></div>'
+
+    return re.sub(r'<div\b([^>]*)>\s*</div>', _rewrite, articles_html, flags=re.IGNORECASE)
+
+
 def inject_chart_fallbacks(articles_html):
     """Inject static inline SVG + HTML table fallbacks inside each .chart-container."""
     specs = _extract_echarts_specs(articles_html)
@@ -930,7 +995,7 @@ def inject_chart_fallbacks(articles_html):
         return f"{full_tag}\n      {fallback_html}"
 
     # Avoid double injection if .chart-fallback already follows
-    pattern = re.compile(r'<div\b[^>]*\bid="(chart-art\d+-[a-zA-Z0-9]+)"[^>]*>\s*</div>(?!\s*<div class="chart-fallback">)')
+    pattern = re.compile(r'<div\b[^>]*\bid=["\'](chart-art\d+-[a-zA-Z0-9_-]+)["\'][^>]*>\s*</div>(?!\s*<div class="chart-fallback">)')
     return pattern.sub(_replace_chart_div, articles_html)
 
 
@@ -1059,6 +1124,7 @@ def assemble_html_document(
     enhanced_articles = _ensure_takeaways_id(articles_content)
     enhanced_articles = inject_source_links(enhanced_articles, articles_meta)
     enhanced_articles = inject_hw_3d_figure(enhanced_articles, hw_visual_meta, asset_prefix=asset_prefix)
+    enhanced_articles = normalize_chart_containers(enhanced_articles)
     enhanced_articles = inject_chart_fallbacks(enhanced_articles)
     side_nav_items, mobile_nav_options, mobile_nav_pills = build_navigation_html(enhanced_articles)
 
@@ -1570,7 +1636,8 @@ def main():
                 f"🚨 [이전 생성 시도 검증 실패 사유 — 반드시 수정하여 재출력하십시오]:\n"
                 f"- 오류 내용: {ve}\n"
                 f"- 허용된 SVG 아이콘 ID(<use href=\"#icon-...\">)만 사용하고, 커스텀 인라인 <svg> 다이어그램은 절대 출력하지 마십시오.\n"
-                f"- 4개의 <article> 태그와 마지막 <section class=\"bento-grid-wrap\">을 빠짐없이 포함하며, 모든 차트 ID와 데이터를 정확히 매칭하십시오."
+                f"- 4개의 <article> 태그와 마지막 <section class=\"bento-grid-wrap\">을 빠짐없이 포함하며, 모든 차트 ID와 데이터를 정확히 매칭하십시오.\n"
+                f"- 모든 차트는 반드시 중첩 구조(<div class=\"chart-container\"><div id=\"chart-artN-x\"></div></div>)로 작성하고, 각 초기화 <script> 블록은 </section> 뒤가 아니라 해당 .chart-container/.chart-row 바로 아래(<article> 내부)에 배치하십시오."
             )
             if attempt < max_retries - 1:
                 time.sleep(5)

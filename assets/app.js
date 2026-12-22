@@ -35,13 +35,18 @@
     function syncChartContainers() {
         var containers = document.querySelectorAll('.chart-container');
         containers.forEach(function (container) {
-            var el = container.querySelector('[id^="chart-"]');
+            var isDirect = !!(container.id && container.id.indexOf('chart-') === 0);
+            var el = isDirect ? container : container.querySelector('[id^="chart-"]');
             if (!el) return;
             var instance = (window.echarts && echarts.getInstanceByDom) ? echarts.getInstanceByDom(el) : null;
+            var fallback = container.querySelector('.chart-fallback');
+            if (!fallback && isDirect && container.nextElementSibling && container.nextElementSibling.classList.contains('chart-fallback')) {
+                fallback = container.nextElementSibling;
+            }
             if (instance) {
                 container.classList.remove('chart-fallback-active');
                 instance.resize();
-            } else if (container.querySelector('.chart-fallback')) {
+            } else if (fallback) {
                 container.classList.add('chart-fallback-active');
             }
         });
@@ -54,6 +59,15 @@
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(syncChartContainers, 100);
     });
+    if (window.ResizeObserver) {
+        var chartResizeObserver = new ResizeObserver(function () {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(syncChartContainers, 80);
+        });
+        document.querySelectorAll('.chart-container').forEach(function (c) {
+            chartResizeObserver.observe(c);
+        });
+    }
     setTimeout(syncChartContainers, 350);
 
     // 3. Interactive HW Diagram Phase / Before-After Tabs

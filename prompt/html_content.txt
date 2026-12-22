@@ -224,27 +224,47 @@
 5. **의미 없는 가짜 차트 절대 금지**:
    - series의 data 배열이 전부 같은 값(예: `[1,1,1,1,1]`)이 된다면 절대 차트를 만들지 말고 `stat-grid` 또는 `infographic-block`으로 표현하십시오.
 
-5. **ECharts 차트 (수치 비교가 2개 이상일 때)**:
+6. **ECharts 차트 (수치 비교가 2개 이상일 때)**:
    - 여러 지표를 비교할 때는 `chart-row` 안에 2개를 나란히 배치하고, 단일 차트는 `.chart-container` 하나에 배치하십시오.
-   - 각 div id는 `chart-artN-x` 형식(N=기사번호, x=순번)을 준수하십시오.
-   - 스타일: 투명 배경, 조화로운 에디토리얼 팔레트(`#5b7c99`, `#d98a6c`, `#6b9080`, `#d4a373`), `grid: { top: 44, left: 48, right: 20, bottom: 48, containLabel: true }`, 2줄 x축 레이블 사용 시 `bottom: 54, nameGap: 32` 확보.
-   - 필수 포함: `title.text`, `yAxis.name` (단위 필수), `series[].label: {show: true}`, `tooltip`. 데이터 포인트는 3~8개로 제한.
-   - 초기화 코드 (리사이즈는 공용 스크립트가 중앙 처리하므로 개별 `window.addEventListener('resize', ...)`를 넣지 마십시오):
+   - **반드시 중첩 구조를 사용하십시오** (`id="chart-artN-x"`를 `.chart-container`에 직접 붙이지 마십시오 — 패딩 때문에 우측/하단이 잘리고 리사이즈 및 정적 폴백이 작동하지 않습니다):
      ```html
+     <div class="chart-row">
+       <div class="chart-container"><div id="chart-artN-1"></div></div>
+       <div class="chart-container"><div id="chart-artN-2"></div></div>
+     </div>
      <script>
      (function(){
-       var el = document.getElementById('chart-artN-x');
-       if (el && window.echarts) {
-         var chart = echarts.init(el, null, {renderer: 'svg'});
-         chart.setOption({ /* ... */ });
+       var el1 = document.getElementById('chart-artN-1');
+       if (el1 && window.echarts) {
+         var c1 = echarts.init(el1, null, {renderer: 'svg'});
+         c1.setOption({ /* ... */ });
        }
      })();
      </script>
      ```
+   - **스크립트 위치 필수 규칙**: 초기화 `<script>` 블록은 `</section>`(Bento Grid) 뒤로 미루지 말고 **반드시 해당 `.chart-row` / `.chart-container` 바로 아래(`<article>...</article>` 내부)**에 배치하십시오. 모든 `chart-artN-x` 컨테이너는 대응하는 `echarts.init` + `setOption(` 초기화 스크립트를 1:1로 가져야 합니다.
+   - 각 div id는 `chart-artN-x` 형식(N=기사번호, x=순번)을 준수하십시오.
+   - 스타일 및 잘림 방지: 투명 배경, 조화로운 에디토리얼 팔레트(`#5b7c99`, `#d98a6c`, `#6b9080`, `#d4a373`), `title.text`는 간결하게(38자 이하). `subtext`를 쓸 때는 `grid: { top: 64, left: 46, right: 16, bottom: 48, containLabel: true }`, 없을 때는 `grid: { top: 48, left: 46, right: 16, bottom: 48, containLabel: true }`를 사용하고, 긴 x축 레이블은 `\n`으로 줄바꿈해 글자가 겹치거나 잘리지 않게 하십시오.
+   - 필수 포함: `title.text`, `yAxis.name` (단위 필수), `series[].label: {show: true}`, `tooltip`. 데이터 포인트는 3~8개로 제한.
+   - 리사이즈는 공용 스크립트가 중앙 처리하므로 개별 `window.addEventListener('resize', ...)`를 넣지 마십시오.
 
-6. **스탯 카드 (`stat-grid`)**: 2~4개의 핵심 KPI 강조.
-7. **인포그래픽 블록 (`infographic-block`)**: 고정 아이콘 세트만 사용:
+7. **스탯 카드 (`stat-grid`)**: 2~4개의 핵심 KPI 강조 (반드시 `.stat-number` 클래스 사용):
+   ```html
+   <div class="stat-grid">
+     <div class="stat-card"><div class="stat-number">43 pts</div><div class="stat-label">AA Intelligence v5.1</div></div>
+   </div>
+   ```
+
+8. **인포그래픽 블록 (`infographic-block`)**: 각 항목은 반드시 `.infographic-item`으로 감싸고, 고정 아이콘 세트만 사용:
    `#icon-chip`, `#icon-network`, `#icon-deal`, `#icon-security`, `#icon-regulation`, `#icon-packaging`, `#icon-robot`, `#icon-datacenter`, `#icon-research`, `#icon-media`, `#icon-code`.
+   ```html
+   <div class="infographic-block">
+     <div class="infographic-item">
+       <svg class="infographic-icon"><use href="#icon-robot"/></svg>
+       <div><strong>Title</strong><p>Concise technical summary.</p></div>
+     </div>
+   </div>
+   ```
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
 【마무리 시사점 (Bento Grid)】

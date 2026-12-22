@@ -3,6 +3,8 @@ import sys
 import tempfile
 from main import (
     ALLOWED_ICONS,
+    _extract_echarts_specs,
+    _strip_markdown_fence,
     assemble_html_document,
     build_hw_fom_index,
     build_navigation_html,
@@ -11,6 +13,7 @@ from main import (
     inject_chart_fallbacks,
     inject_hw_3d_figure,
     inject_source_links,
+    normalize_chart_containers,
     parse_articles_metadata,
     parse_feedback_verdict,
     select_hw_visual_candidate,
@@ -305,7 +308,69 @@ software_or_hardware_focus: SW
     assert 'id="takeaways"' in assembled, "takeaways 앵커 ID 자동 보정 실패"
     assert 'href="../assets/style.css"' in assembled, "상대 경로 에셋 치환 실패"
     assert 'src="../archive/images/2026-10-17-art2.webp"' in assembled, "조립된 아카이브 내 3D 이미지 경로 누락"
+
+    # 5. 회귀 테스트: 스크립트 절단, 누락된 차트 스크립트, 중첩 정규화, 가로형 차트, .stat-val, index.html 검증
+    assert ".stat-val" in style_css, "assets/style.css에 .stat-val 스타일 누락"
+
+    fenced_with_trailing_script = (
+        "```html\n<article id=\"art1\"><h2>A</h2></article>\n"
+        "<section class=\"bento-grid-wrap\"></section>\n"
+        "<script>(function(){var e=document.getElementById('chart-art1-a');})();</script>\n"
+        "trailing note after script\n```"
+    )
+    stripped_fenced = _strip_markdown_fence(fenced_with_trailing_script)
+    assert "<script>" in stripped_fenced and "</script>" in stripped_fenced, "_strip_markdown_fence가 </section> 뒤 <script>를 절단함"
+    assert "trailing note" not in stripped_fenced, "_strip_markdown_fence가 </script> 뒤 불필요한 텍스트를 제거하지 못함"
+
+    missing_script_html = sample_valid_html.split("<script>")[0] + sample_valid_html.split("</script>", 1)[1]
+    try:
+        validate_articles_content(missing_script_html)
+        raise AssertionError("차트 초기화 <script> 누락 차단 실패")
+    except ValueError:
+        pass
+
+    no_init_script_html = sample_valid_html.replace("echarts.init(el, null, {renderer: 'svg'})", "void(el)")
+    try:
+        validate_articles_content(no_init_script_html)
+        raise AssertionError("echarts.init 누락 스크립트 차단 실패")
+    except ValueError:
+        pass
+
+    direct_chart_html = '<div class="chart-container" id="chart-art1-1" style="height: 290px;"></div>'
+    normalized_chart = normalize_chart_containers(direct_chart_html)
+    assert normalized_chart == '<div class="chart-container"><div id="chart-art1-1"></div></div>', f"차트 컨테이너 정규화 오류: {normalized_chart}"
+    inline_chart_html = (
+        normalized_chart
+        + "<script>echarts.init(document.getElementById('chart-art1-1'), null, {renderer: 'svg'}).setOption({"
+        + "yAxis: { type: 'category', data: ['Row A', 'Row B'] }, "
+        + "xAxis: { type: 'value' }, "
+        + "series: [{ name: 'Metric', type: 'bar', data: [12, 34] }]});</script>"
+    )
+    inline_specs = _extract_echarts_specs(inline_chart_html)
+    assert "chart-art1-1" in inline_specs and inline_specs["chart-art1-1"]["labels"] == ["Row A", "Row B"], "가로 막대/인라인 echarts.init 파싱 실패"
+    norm_with_fb = inject_chart_fallbacks(inline_chart_html)
+    assert '<div class="chart-container"><div id="chart-art1-1"></div>\n      <div class="chart-fallback">' in norm_with_fb, "정규화 후 폴백이 .chart-container 내부에 삽입되지 않음"
+
+    if os.path.exists("index.html"):
+        import re as _re
+        with open("index.html", "r", encoding="utf-8") as f:
+            live_index = f.read()
+        main_m = _re.search(r"<main>(.*?)</main>", live_index, _re.DOTALL)
+        assert main_m, "index.html에서 <main> 태그를 찾을 수 없음"
+        live_main = main_m.group(1)
+        live_c_ids = _re.findall(r'id=["\'](chart-art\d+-[a-zA-Z0-9_-]+)["\']', live_main)
+        live_fb_count = live_main.count('class="chart-fallback"')
+        assert live_fb_count == len(live_c_ids), f"index.html 차트 수({len(live_c_ids)})와 폴백 수({live_fb_count}) 불일치"
+        live_main_pre_fallback = _re.sub(
+            r'<div\s+class="chart-fallback">.*?</table></div>',
+            '',
+            live_main,
+            flags=_re.DOTALL,
+        )
+        validate_articles_content(live_main_pre_fallback)
+
     print("✅ 4. Phase 5 HTML validator, interactive diagrams, 3D figure injection, source bars & assembly verified.")
+    print("✅ 5. Chart script truncation, missing-script, normalization, horizontal-bar & live index.html regressions verified.")
     print("🎉 All smoke tests passed successfully!")
 
 
