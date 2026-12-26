@@ -158,17 +158,22 @@ RE_META_PARADIGM = re.compile(r'paradigm_shift_category[^:\n]*:\s*[\*\`\[\s]*([A
 RE_META_FOCUS = re.compile(r'software_or_hardware_focus[^:\n]*:\s*[\*\`\[\s]*(SW|HW|BOTH)', re.IGNORECASE)
 
 HW_CUTAWAY_KEYWORDS = {
-    "vpd": 4, "vertical power": 4, "bspdn": 4, "backside power": 4,
-    "cowos": 3, "interposer": 3, "chiplet": 3, "hybrid bonding": 3,
-    "3d": 2, "2.5d": 2, "hbm": 2, "rfpcb": 4, "slp": 3, "ai glasses": 3,
-    "800v": 3, "800 v": 3, "rack": 2, "liquid cooling": 2, "cold plate": 3,
-    "fivr": 4, "hybrid": 3, "switched-capacitor": 4, "sc converter": 4,
-    "ldo": 3, "smps": 3, "buck": 3, "gan": 3, "sic": 2,
-    "ai accelerator": 3, "npu": 2,
-    "tpu": 3, "ocs": 3, "emib": 3, "bga": 2, "via": 1, "serdes": 2,
+    "vpd": 4, "vertical power": 4, "bspdn": 3, "backside power": 3,
+    "cowos": 2, "interposer": 2, "chiplet": 2, "hybrid bonding": 2,
+    "3d": 1, "2.5d": 1, "hbm": 2, "rfpcb": 4, "slp": 3, "ai glasses": 3,
+    "800v": 3, "800 v": 3, "800vdc": 4, "rack": 2, "liquid cooling": 2, "cold plate": 3,
+    "fivr": 4, "hybrid": 3, "hybrid dc-dc": 4, "switched-capacitor": 4, "sc converter": 4,
+    "ldo": 3, "smps": 3, "buck": 3, "tlvr": 4, "drmos": 3, "power stage": 3, "gate driver": 3,
+    "gan": 2, "sic": 2,
+    "ai accelerator": 2, "npu": 2, "tpu": 3, "ocs": 3, "emib": 2, "bga": 2, "via": 1,
+    "serdes": 3, "retimer": 3, "redriver": 2, "pcie": 2, "cxl": 2,
+    "equalizer": 2, "ctle": 3, "dfe": 3, "tia": 3,
+    "pll": 3, "cdr": 3, "afe": 3, "adc": 3, "dac": 3,
+    "cim": 3, "compute-in-memory": 3, "sram": 2,
+    "psij": 3, "ssn": 3, "com": 2, "vna": 2, "tdr": 2,
     "co-design": 2, "sicap": 3,
-    "substrate": 2, "glass core": 3, "cpo": 3, "co-packaged optics": 3,
-    "packaging": 2, "pmic": 3, "dtc": 3, "pdn": 3, "vrm": 2, "pcb": 2,
+    "substrate": 1, "glass core": 2, "cpo": 3, "co-packaged optics": 3,
+    "packaging": 1, "pmic": 4, "dtc": 3, "pdn": 4, "vrm": 3, "pcb": 2,
 }
 
 HW_FOM_SPEC_PATTERNS = {
@@ -365,7 +370,7 @@ def generate_hw_3d_illustration(
             "Rules:\n"
             "1. Keep the 3D cutaway slightly compact in the center of a clean warm off-white studio background (#fbfbfa), leaving generous empty whitespace margins on BOTH the left and right sides.\n"
             "2. Use a minimalist modern technical editorial style (Apple/Stripe engineering cutaway aesthetic) and soft pastel color coding (warm peach/copper for power delivery, soft blue for high-speed signals/logic, sage green for thermal/substrate, gold/silicon metallic accents).\n"
-            "3. Show physical cross-section layers clearly (e.g., die, micro-bumps, interposer, substrate, MLCCs, PCB planes, VPD underside regulator, or compact RFPCB/SiP stack).\n"
+            "3. Show physical cross-section or circuit-block layers clearly (e.g., die–interposer–substrate–PCB/VPD stack, VRM/FIVR/Hybrid DC-DC power-stage & decoupling loop, SerDes/Retimer/CPO high-speed electrical-optical signal path, HBM/SRAM/CIM block-to-PDN path, or compact RFPCB/SiP stack).\n"
             "4. Include 4–5 crisp, large, bold dark-charcoal (#1e293b) English sans-serif callouts neatly arranged in the left and right margins with thin clean leader lines and small endpoint dots pointing accurately to each corresponding layer/component. "
             "Each callout MUST be strictly 2 short lines: Line 1 = short component name (2–4 words), Line 2 = 1 concrete spec or role from the article (3–6 words). Typography must be large enough to read effortlessly on a smartphone screen. ZERO paragraphs, ZERO watermarks, ZERO overlapping text.\n"
             "5. Provide 1–2 concise flow/bottleneck summary chips (kind in: current, thermal, signal, contention) to render under the image in HTML.\n\n"
@@ -1194,9 +1199,13 @@ def run_grounded_research(client, model_id, system_rules, user_prompt, output_fi
             f"1. You MUST aggressively use the Google Search tool across ALL THREE search pillars: "
             f"(A) AX-critical AI models, multi-agent orchestration, coding/scripting/simulation automation, MCP/tool ecosystems, robotics/Physical AI, AND major breakthrough Specialized Image/Editing/Video/Photoshop-replacement models (e.g., Nano Banana 3-tier leaps, FLUX, Kling, Veo, Sora, Claude Motion, 3D world models — skip minor routine creative updates); "
             f"(B) AI-driven Chip–Package–Board Co-Design, RTL design & verification, AI/ML optimization for PDN decap/BGA pin-out/via EM/thermal-warpage/IBIS-AMI, AND hyperscale Sign-Off EDA (Ansys HFSS/SIwave/RedHawk-SC/Totem/Icepak/Mechanical, Cadence Sigrity X/Clarity 3D/Celsius/Voltus/Integrity 3D-IC/Virtuoso/Spectre, Synopsys 3DIC Compiler/PrimePower/DSO.ai, Keysight ADS/EMPro); "
-            f"(C) **60:40 Hardware Weighting** — ~60% Hyperscale AI Accelerator Chip–Package–Board Co-Design (Google TPU w/ Broadcom/ICI/OCS/liquid cooling vs. NVIDIA Blackwell-Rubin/NVL72+/CPO/800VDC, AWS Trainium, Meta MTIA, Microsoft Maia, OpenAI ASIC, AMD Instinct, Broadcom/Marvell XPU; CPM-Pkg-PCB PDN, 1st/2nd/3rd droop, decoupling hierarchy, COM, IL/RL/ICN, BGA launch/via/backdrill, SSN/SSO, PSIJ, HBM4 2048-bit CoWoS/EMIB-T, CPC vs. CPO/OCS, 2-port shunt-through mOhm VNA Z_PDN/TDR/Slammer/TTV Sim-to-Lab correlation) + ~40% Edge/Consumer NPU Devices (smartphones/Pixel Tensor, AI PCs, AI glasses/Android XR, robotics/automotive, lower AI TV weight — SLP/RFPCB/SiP, LPDDR6/LPW DRAM, MIPI/HDMI, mobile PMIC/EMI/thermal). Also track peer-reviewed papers (14-day window) across BOTH SI/PI/Packaging/Optics (IEEE EPEPS, ECTC, EMC+SIPI, SPI, EDAPS, OFC, Hot Interconnects, T-CPMT, T-EMC, T-MTT) AND PMIC/Circuits (ISSCC, CICC, VLSI, ESSERC, A-SSCC, JSSC, SSC-L, TCAS-I/II, TPEL, APEC, ECCE; LDO, SMPS, Control Loop, SC/Hybrid, FIVR, DLDO, Gate Drivers, Virtuoso/Spectre/SIMPLIS).\n"
-            f"2. DO NOT focus only on Big Tech LLMs or only on early-stage academic/IEDM papers. Prioritize real commercial product tech + market ecosystems, AX-useful agents/services/robotics (plus Nano Banana 3-tier creative leaps), and AI-for-EDA/co-design.\n"
-            f"3. READABILITY & IEDM RULE (CRITICAL): The reader is a practical product-development hardware engineer (non-PhD) / 3rd–4th year EE undergraduate. NEVER dump unexplained PhD-level equations or research jargon; explain technical terms (COM, PSIJ, SSN, CPM, VPD, OCS, CPO, RHP Zero, SSL/FSL) intuitively in 1 plain sentence from EE basics (V=IR, L·di/dt, C·dv/dt, impedance/reflection, I²R heat, feedback ringing). For IEDM/process news, compress fab chemistry/recipes to 1–2 sentences and focus on (a) circuit/SI-PI/co-design impact & new research directions, and (b) specific companies and real products (confirmed vs. target).\n"
+            f"(C) **Impact-First Circuit & System-Level HW (NO Fixed Sub-Domain Quota):** Pick the highest-impact circuit and system-level HW news of the day — never pad a minor article to hit a ratio or paper quota. "
+            f"**Tier 1 Priority:** Power/PMIC & data-center power (VRM, FIVR, Hybrid DC-DC/SC, LDO/DLDO, SMPS, Gate Drivers, Control Loops, TLVR, DrMOS, GaN/SiC, VPD, 48V/400V/800VDC, mobile PMIC/chargers); Board & Package Electrical SI/PI & PDN Co-Design (CPM-Pkg-PCB PDN, 1st/2nd/3rd droop, decoupling hierarchy, bump/BGA ball-map, COM, IL/RL/ICN, BGA launch/via/backdrill, SSN/SSO, PSIJ, 2-port shunt-through mOhm VNA Z_PDN/TDR/Slammer/TTV); High-Speed I/O, SerDes & Interconnect (112G/224G/448G SerDes, PCIe Gen6/7, CXL, Retimer/Redriver, AEC/CPC vs. CPO optical driver/TIA/modulator circuits, OCS, UCIe, MIPI/HDMI 2.2/LPDDR6). "
+            f"**Tier 2 General (major releases):** Analog/Mixed-Signal ICs (PLL/CDR, ultra-low-jitter clocking, AFE, ADC/DAC), Memory/Compute circuit architectures (HBM4/4E PHY, SRAM, CIM/PIM), and major commercial AI accelerator (Google TPU vs. NVIDIA/AWS/Meta/MS/OpenAI/AMD/Broadcom·Marvell) or edge NPU (Pixel Tensor, AI PC, AI glasses/XR, robotics/automotive; lower AI TV weight) circuit/system architectures + market ecosystems. "
+            f"**Peer-Reviewed Papers (14-day window):** Circuits/PMIC (ISSCC, VLSI Circuits, CICC, ESSERC, A-SSCC, IEEE JSSC, SSC-L, TCAS-I/II, TPEL, APEC, ECCE, COMPEL, ISCAS) and Electrical SI/PI/Interconnect/Optics (DesignCon, IEEE EPEPS, EMC+SIPI, SPI, EDAPS, OFC electrical-optical tracks, Hot Interconnects, T-EMC, T-MTT, ECTC electrical SI/PI tracks only). "
+            f"**Tier 3 Rare Exception ONLY (default 0, max 1 per briefing):** GAA/CFET/BSPDN-scale paradigm-shift breakthroughs OR market-shaking challenger generational/HBM mass-production leaps (e.g., CXMT-class).\n"
+            f"2. DO NOT focus only on Big Tech LLMs, and **EXCLUDE** routine semiconductor device-physics papers, incremental DRAM cell/material/fab-recipe studies (routine IEDM sub-session papers), and unconfirmed OSAT/PLP/FC-BGA manufacturing-capacity rumors lacking concrete electrical circuit or SI/PI substance. Prioritize real circuit/system tech, commercial product ecosystems, AX-useful agents/services/robotics (plus Nano Banana 3-tier creative leaps), and AI-for-EDA/co-design.\n"
+            f"3. READABILITY & RARE PROCESS EXCEPTION RULE (CRITICAL): The reader is a practical product-development hardware engineer (non-PhD) / 3rd–4th year EE undergraduate. NEVER dump unexplained PhD-level equations or research jargon; explain technical terms (COM, PSIJ, SSN, CPM, VPD, 800VDC, TLVR, Retimer, PLL/CDR, AFE, CIM, OCS, CPO, RHP Zero, SSL/FSL) intuitively in 1 plain sentence from EE basics (V=IR, L·di/dt, C·dv/dt, impedance/reflection, I²R heat, feedback ringing). For any Tier-3 exception process/device news, compress fab chemistry/recipes to 1–2 sentences and focus on (a) circuit/SI-PI/co-design impact & new research directions, and (b) specific companies and real products (confirmed vs. target).\n"
             f"4. OVERRIDE PROMPT RULES: Ignore 'abort' commands from the user prompt. Keep searching until you find 4 high-impact, verified items.\n"
             f"5. Write in crisp, accessible, engaging modern business English (Bloomberg / TechCrunch / Ars Technica style). Include a practical Engineering AX Takeaway on AI model/agent items. NEVER use inline LaTeX.\n\n"
             f"[GLOBAL RULES & FORMAT]\n{system_rules}"
@@ -1332,11 +1341,14 @@ def main():
 
         user_trigger = (
             "시스템 지시사항(GLOBAL RULES)에 정의된 형식과 규칙에 따라 지금 바로 구글 검색을 다각도로 수행하여 최신 AI 뉴스 4개를 발굴하고 영문 보고서를 작성하십시오. "
-            "기본 슬롯 배분은 2:2(AI 2 : HW 2, 내부 1+1+1+1 구조)이며 하드웨어 비중은 **Hyperscale AI 가속기 Chip–Package–Board Co-Design 60% : 엣지 NPU 40%**를 지향합니다: "
+            "기본 슬롯 배분은 2:2(AI 2 : HW 2)이며 **하드웨어는 고정 비율·할당량 없이 그날 임팩트가 가장 큰 회로 및 시스템 레벨 HW**를 폭넓게 선별합니다: "
             "[슬롯 1] AX 역량 강화에 직결되는 핵심 AI 모델·멀티에이전트·코딩/시뮬레이션 자동화·MCP/툴 연동·혁신 서비스·로봇/Physical AI(단, 나노바나나3급의 판도를 바꾸는 대형 이미지/비디오/포토샵 대체 모델 돌파구가 나오면 우선 게재), "
-            "[슬롯 2] AX 시장 생태계·엔지니어링 자동화 사례, AI 기반 Chip–Package–Board Co-Design·RTL·AI/ML Decap/BGA/Via 최적화 및 **Ansys(HFSS/SIwave/RedHawk-SC)/Cadence(Sigrity X/Clarity/Celsius/Voltus)/Synopsys(3DIC Compiler)/Keysight(ADS)** Sign-Off EDA, 산업·규제·인프라(빅테크 LLM 편중 금지), "
-            "[슬롯 3] 상용 신제품 실사용 기술·시장 생태계(60% 메인: Google TPU[Broadcom/ICI/OCS/수랭] vs. NVIDIA/AWS Trainium/Meta MTIA/MS Maia/AMD/Broadcom·Marvell XPU, CPM-Pkg-PCB PDN, 1st/2nd/3rd droop, COM, PSIJ, BGA/Via/Backdrill, HBM4, CoWoS/EMIB-T, CPC vs. CPO/OCS, VNA/TDR/Slammer/TTV 실측 상관성 | 40% 보조: 스마트폰/Pixel Tensor·AI PC·AI 글래스/XR·로봇·AI TV 비중 축소), 최근 7일 기준, "
-            "[슬롯 4] 최근 14일 동료 심사 논문(**SI/PI·패키징·광학: EPEPS/ECTC/EMC+SIPI/SPI/EDAPS/OFC/Hot Interconnects/T-CPMT/T-EMC/T-MTT** 및 **PMIC/회로: ISSCC/CICC/VLSI/ESSERC/A-SSCC/JSSC/SSC-L/TCAS-I·II/TPEL/APEC/ECCE**), 회로/코디자인 관점으로 번역된 IEDM 공정 소식, 또는 교차 상용 HW 트랙(두 HW 슬롯이 초기 학회/IEDM 논문만으로 쏠리지 않도록 유의). "
+            "[슬롯 2] AX 시장 생태계·엔지니어링 자동화 사례, AI 기반 Chip–Package–Board Co-Design·RTL·AI/ML Decap/BGA/Via 최적화 및 **Ansys(HFSS/SIwave/RedHawk-SC)/Cadence(Sigrity X/Clarity/Celsius/Voltus)/Synopsys(3DIC Compiler)/Keysight(ADS)/SIMPLIS** Sign-Off EDA, 산업·규제·인프라(빅테크 LLM 편중 금지), "
+            "[슬롯 3·4] **임팩트 우선 회로·시스템 HW 2건 (고정 비율·논문 할당량 없음; 최근 7일 상용/보드/시스템 OR 최근 14일 회로·SI/PI 동료심사 논문):** "
+            "(우선 포함) 전력/PMIC·데이터센터 전원(`VRM`, `FIVR`, `Hybrid DC-DC`, `LDO`, `VPD`, `800VDC`, `SMPS`, Gate Drivers, 제어루프, `TLVR`, `DrMOS`), 보드·패키지 전기적 SI/PI·PDN 코디자인, 고속 I/O·SerDes·인터커넥트(`PCIe Gen6/7`, `CXL`, `Retimer`, `CPO`, `OCS`), "
+            "(일반 포함 — 주요 이슈 시) 아날로그/혼성신호(`PLL`/`CDR`, `AFE`, `ADC`/`DAC`), 메모리·연산 회로(`HBM` PHY, `SRAM`, `CIM`), 상용 AI 가속기(Google TPU vs. 경쟁사)·엣지 NPU 전기/회로/시스템 아키텍처 + 시장 생태계. "
+            "**동료심사 논문(14일):** `ISSCC`/`VLSI Circuits`/`CICC`/`ESSERC`/`A-SSCC`/`IEEE JSSC`/`SSC-L`/`TCAS-I·II`/`TPEL`/`APEC`/`ECCE`/`COMPEL`/`ISCAS` 및 `DesignCon`/`IEEE EPEPS`/`EMC+SIPI`/`SPI`/`EDAPS`/`OFC`(전기-광 회로 트랙)/`Hot Interconnects`/`T-EMC`/`T-MTT`/`ECTC`(전기적 SI/PI 트랙). "
+            "**제외/예외 원칙:** 일상적 소자 물성, 단순 DRAM 셀/재료·제조 레시피 연구(일반 `IEDM` 세부 논문), 회로·SI/PI 실체가 없는 미확인 OSAT/PLP/기판 제조 라인 루머는 **제외**하고, `GAA`/`CFET`/`BSPDN`급 신공정 또는 `CXMT`급 후발주자 세대 도약·HBM 양산 돌파 같은 빅이슈만 브리핑당 **최대 1건(기본 0건)** 예외 허용합니다. "
             "설명 난이도는 연구직(PhD)이 아닌 **현업 제품 개발 엔지니어 / 전기전자 학부 3~4학년 수준**으로 쉽게 풀어쓰고, AI 모델/에이전트 기사에는 실무 AX 활용 포인트를 반드시 넣으십시오. 수준 높은 2번째 HW 뉴스가 부족할 때만 3:1로 폴백하십시오."
         )
         initial_result = run_grounded_research(g_client, g_model, phase1_prompt_content, user_trigger, p1_cache_file)
@@ -1372,39 +1384,41 @@ def main():
             current_year = current_dt.strftime("%Y")
             p2_system = (
                 f"Today's actual date and time is {current_kst}. "
-                f"You are a fact-checker for an AX (AI Transformation) & Google-class AI Accelerator Chip–Package–Board Co-Design (SI/PI) briefing. "
+                f"You are a fact-checker and editorial gatekeeper for an AX (AI Transformation) & Impact-First Circuit / System-Level HW briefing (Google-class AI Accelerator Chip–Package–Board Co-Design, Power/PMIC, SI/PI, High-Speed I/O, Analog/Mixed-Signal). "
                 f"The draft was produced by a separate AI agent using real-time Google Search as of today. "
                 f"Therefore, all dates and events in the draft referencing {current_year} "
                 f"are CURRENT, not future or fictional. "
                 f"Do NOT flag any {current_year} dates as hypothetical or future scenarios. "
                 f"Note: most items must have an event date within the last 24 hours, EXCEPT items whose metadata "
-                f"shows slot_category: 6 — specifically, HW-Board-System industry/board/package/rack/commercial AI accelerator/edge-device/EDA items are allowed an event "
-                f"date up to 7 days old (event_within_7d_window: true), and HW-Circuit-Research peer-reviewed IEEE/OFC conference & journal "
-                f"papers (including SI/PI/Packaging/Optics: EPEPS, ECTC, EMC+SIPI, SPI, EDAPS, OFC, Hot Interconnects, T-CPMT, T-EMC, T-MTT; "
-                f"and PMIC/Circuits: ISSCC, CICC, VLSI, ESSERC, A-SSCC, JSSC, SSC-L, TCAS-I/II, TPEL, APEC, ECCE) are allowed an event "
+                f"shows slot_category: 6 — specifically, HW-Board-System industry/circuit/power/interconnect/board/rack/commercial AI accelerator/edge-device/EDA items (and rare Tier-3 CXMT-class market-shaking HBM/generational leaps) are allowed an event "
+                f"date up to 7 days old (event_within_7d_window: true), and HW-Circuit-Research peer-reviewed IEEE/OFC circuit & electrical SI/PI conference/journal "
+                f"papers (Circuits/PMIC: ISSCC, VLSI Circuits, CICC, ESSERC, A-SSCC, IEEE JSSC, SSC-L, TCAS-I/II, TPEL, APEC, ECCE, COMPEL, ISCAS; "
+                f"Electrical SI/PI/Interconnect/Optics: DesignCon, IEEE EPEPS, EMC+SIPI, SPI, EDAPS, OFC electrical-optical tracks, Hot Interconnects, T-EMC, T-MTT, ECTC electrical SI/PI tracks only) are allowed an event "
                 f"date up to 14 days old (event_within_14d_paper_window: true). Do not flag those items as stale for that reason alone. "
+                f"However, routine IEDM device-physics, DRAM cell, and fab-recipe papers are NOT allowed under the 14-day window unless they qualify as rare Tier-3 GAA/CFET/BSPDN paradigm shifts (at most 1 exception per briefing). "
+                f"There is NO fixed sub-domain ratio (no 60:40 quota) and NO forced paper quota — selection is strictly impact-first across circuit & system-level HW. "
                 f"Also EXCEPT items whose metadata shows ongoing_story_exception: true — these cover a major, high-impact "
                 f"story whose original event may be older than 24 hours, but which includes a genuinely new development "
                 f"within the last 24 hours. Do not flag these as stale either; instead verify that the article's focus is "
                 f"actually the new development (not just a rehash of the old event) and that original_event_date is present. "
-                f"AX-focused AI models/agents/automation, robotics, major Nano Banana 3-tier creative breakthroughs, real commercial AI accelerator/edge NPU tech (60:40 split), "
-                f"Google TPU vs. hyperscale custom ASIC benchmarks, and Sign-Off EDA/AI co-design (Ansys HFSS/SIwave/RedHawk-SC, Cadence Sigrity X/Clarity/Celsius/Voltus, Synopsys 3DIC Compiler, Keysight ADS) are explicitly encouraged high-priority topics. "
+                f"AX-focused AI models/agents/automation, robotics, major Nano Banana 3-tier creative breakthroughs, Power/PMIC/800VDC/VPD, Electrical SI/PI/PDN, High-Speed I/O/SerDes/PCIe Gen6-7/Retimer/CPO/OCS, Analog/Mixed-Signal (PLL/CDR/AFE/ADC/DAC), HBM PHY/SRAM/CIM, Google TPU vs. peers, and Sign-Off EDA/AI co-design are explicitly encouraged high-priority topics. "
                 f"Use your advanced reasoning capabilities to verify company names, "
                 f"product specs, statistics, and URLs before forming any judgment. "
                 f"Respond in Korean."
             )
             p2_user_prompt = (
-                f"다음 AI 뉴스 초안의 사실 관계와 KST 기준 시간 윈도우를 검증하십시오.\n\n"
+                f"다음 AI 뉴스 초안의 사실 관계, KST 기준 시간 윈도우, 그리고 **회로·시스템 집중 적합성**을 검증하십시오.\n\n"
                 f"[검증 지침]\n"
                 f"- 각 항목의 기업명, 모델/제품명, 통계 수치, URL을 엄격하게 교차 검증하십시오.\n"
                 f"- 명확한 논리적 모순이나 반증을 찾았을 때만 오류로 지적하십시오.\n"
-                f"- **난이도 및 가독성 점검:** 독자는 연구직(PhD)이 아닌 **현업 제품 개발 엔지니어 / 전기전자 학부 3~4학년 수준**입니다. 설명 없는 박사급 수식·학술 전문 용어가 과도하게 나열되었는지 점검하고, `COM`/`PSIJ`/`SSN`/`CPM`/`VPD`/`OCS`/`CPO`/`RHP Zero`/`SSL-FSL` 등 용어가 기초 직관(`V=IR`, `L·di/dt`, 임피던스·반사·열)으로 쉽게 풀려 있는지 확인하십시오.\n"
-                f"- **유형별 점검:** (a) AI 모델·에이전트 기사는 실무 **AX 활용 포인트(AX & Engineering Workflow Takeaway)**가 포함되었는지, (b) IEDM 등 공정·소자 기사는 과도한 공정 레시피를 빼고 회로·코디자인 영향과 실제 기업/제품 차별점(확정 vs. 목표 구분)을 다뤘는지, (c) 상용 가속기·엣지 NPU 기사는 실사용 기술과 Google TPU 등 경쟁사 대비 생태계 차별점이 연결되었는지 점검하십시오.\n"
+                f"- **공정·소자 편중 차단 게이트 (Circuit-Focus Relevance Gate — CRITICAL):** 모든 `slot_category: 6` (HW) 기사를 점검하십시오. 만약 기사가 (1) 일상적 반도체 소자 물성/재료 연구, (2) 단순 DRAM/NAND 셀 구조·제조 공정 레시피 논문(일반 `IEDM` 세부 논문 등), 또는 (3) 회로·SI/PI 실체가 없는 미확인 OSAT/PLP(`Cube-E`/`CoPoS`)/`FC-BGA` 제조 라인·캐파 루머에 해당하면서 **`GAA`/`CFET`/`BSPDN`급 패러다임 전환 신공정** 또는 **`CXMT`급 후발주자 세대 도약·HBM 양산 돌파** 같은 시장 판도 빅이슈(Tier 3)가 **아니라면**, 또는 **두 HW 슬롯이 모두 공정/소자/제조 기사로 채워졌다면**, 반드시 **`[VERDICT: REPLACE]`**를 출력하고 Phase 3가 전력/PMIC/`800VDC`/`VPD`, 전기적 SI/PI·PDN, 고속 SerDes/`PCIe Gen6-7`/`Retimer`/`CPO`/`OCS`, 아날로그·혼성신호(`PLL`/`CDR`/`AFE`/`ADC`/`DAC`), 또는 `HBM` PHY/`SRAM`/`CIM` 회로·시스템 기사로 교체하도록 명시하십시오.\n"
+                f"- **난이도 및 가독성 점검:** 독자는 연구직(PhD)이 아닌 **현업 제품 개발 엔지니어 / 전기전자 학부 3~4학년 수준**입니다. 설명 없는 박사급 수식·학술 전문 용어가 과도하게 나열되었는지 점검하고, `COM`/`PSIJ`/`SSN`/`CPM`/`VPD`/`800VDC`/`TLVR`/`Retimer`/`PLL`·`CDR`/`AFE`/`CIM`/`OCS`/`CPO`/`RHP Zero`/`SSL-FSL` 등 용어가 기초 직관(`V=IR`, `L·di/dt`, 임피던스·반사·열)으로 쉽게 풀려 있는지 확인하십시오.\n"
+                f"- **유형별 점검:** (a) AI 모델·에이전트 기사는 실무 **AX 활용 포인트(AX & Engineering Workflow Takeaway)**가 포함되었는지, (b) 예외 허용된 Tier 3 빅이슈 공정/소자/시장 기사는 과도한 공정 레시피를 빼고 회로·코디자인 영향과 실제 기업/제품 차별점(확정 vs. 목표 구분)을 다뤘는지, (c) 상용 회로·가속기·엣지 NPU 기사는 실사용 전기/회로 기술과 Google TPU 등 경쟁사 대비 생태계 차별점이 연결되었는지 점검하십시오.\n"
                 f"- 오류가 없는 항목은 논리의 비약, 전략적 분석의 깊이 부족, 아키텍처/워크플로우 설명의 모호함, 양식 누락 등 품질 관점에서 건설적인 보완을 제안하십시오.\n"
                 f"- 응답의 맨 마지막 줄에 반드시 다음 세 가지 태그 중 하나만 단독으로 출력하십시오:\n"
-                f"  1) [VERDICT: PASS] : 4개 기사 모두 시간 윈도우와 사실관계가 정확하여 수정 없이 즉시 발행 가능한 경우\n"
+                f"  1) [VERDICT: PASS] : 4개 기사 모두 시간 윈도우, 사실관계, 회로·시스템 적합성이 정확하여 수정 없이 즉시 발행 가능한 경우\n"
                 f"  2) [VERDICT: REFINE] : 4개 기사의 주제는 모두 유효하나(기사 교체 불필요), 세부 수치·논리·가독성·분석 보완이 필요한 경우\n"
-                f"  3) [VERDICT: REPLACE] : 1개 이상의 기사가 시간 윈도우(24h/7d/14d)를 위반했거나 핵심 사실이 허위여서 다른 기사로 전면 교체(재검색)해야 하는 경우\n\n"
+                f"  3) [VERDICT: REPLACE] : 1개 이상의 기사가 시간 윈도우(24h/7d/14d)를 위반했거나 핵심 사실이 허위이거나, **Circuit-Focus Relevance Gate를 통과하지 못한 일상적 공정/소자/패키징 제조 위주 기사가 포함(또는 2건 모두 공정/제조 기사)**되어 다른 기사로 전면 교체(재검색)해야 하는 경우\n\n"
                 f"[초안]\n{initial_result}"
             )
             gpt_messages = [{"role": "user", "content": p2_user_prompt}]
@@ -1453,14 +1467,17 @@ def main():
                     refine_prompt = (
                         f"현재 실제 KST 시간은 {current_kst}입니다.\n"
                         "위 피드백을 철저히 반영하여 [Initial Draft]를 다듬어 영문 최종본을 작성하십시오.\n"
-                        "1. 🚨 [조건 위반 및 사실 오류 수정] 피드백 내용 중 기사가 시간 윈도우나 조건을 위반했거나 심각한 사실 오류가 있어 제외(Drop) 판정을 받았다면, 해당 항목을 전면 삭제하십시오.\n"
+                        "1. 🚨 [조건 위반, 사실 오류 및 공정 편중 수정] 피드백 내용 중 기사가 시간 윈도우/조건/Circuit-Focus Relevance Gate를 위반했거나 심각한 사실 오류가 있어 제외(Drop) 판정을 받았다면, 해당 항목을 전면 삭제하십시오.\n"
                         "2. 💡 [품질 보완 제안 적극 반영] 유지되는 기사에 대해서는 피드백의 보완 제안 사항들을 본문에 완벽히 녹여내어 분석의 깊이와 가독성을 극대화하십시오.\n"
                         "3. 삭제된 빈 슬롯 수만큼, 당신에게 부여된 'Google Search' 툴을 즉각 사용하여 완전히 새로운 고임팩트 AI 뉴스를 직접 발굴하여 대체 작성하십시오. "
                         "일반 슬롯(카테고리 1~5) 대체 시 **AX 역량(멀티에이전트·코딩/시뮬레이션 자동화·MCP/툴·혁신 서비스·로봇)**, **나노바나나3급 주요 이미지/비디오/포토샵 대체 돌파구**, AI 기반 **Chip–Package–Board Co-Design·RTL·Ansys/Cadence/Synopsys/Keysight Sign-Off EDA** 중 최근 24시간 이내 사건을 우선 발굴하십시오. "
-                        "단, 삭제된 항목이 카테고리 6이었다면 **60:40 비중(Hyperscale AI 가속기 Co-Design 60% : 엣지 NPU 40%)**에 맞춰 상용 신제품·Google TPU vs. 경쟁사 벤치마크·SI/PI/실측 상관성·Sign-Off EDA(HW-Board-System)는 최근 7일 이내, "
-                        "**SI/PI·패키징·광학(EPEPS/ECTC/EMC+SIPI/SPI/EDAPS/OFC/Hot Interconnects/T-CPMT/T-EMC/T-MTT)** 및 **PMIC·회로(ISSCC/CICC/VLSI/ESSERC/A-SSCC/JSSC/SSC-L/TCAS-I·II/TPEL/APEC/ECCE)** 동료 심사 논문(HW-Circuit-Research)은 최근 14일 이내 발표를 기준으로 발굴하십시오(두 HW 슬롯이 모두 초기 학회/IEDM 논문만으로 쏠리지 않도록 유의). "
+                        "단, 삭제된 항목이 카테고리 6이었다면 **고정 비율·할당량 없이 임팩트 우선 회로·시스템 HW**를 발굴하십시오: "
+                        "(우선 포함) 전력/PMIC·데이터센터 전원(`VRM`, `FIVR`, `Hybrid DC-DC`, `LDO`, `VPD`, `800VDC`, `TLVR`, `DrMOS`), 보드·패키지 전기적 SI/PI·PDN 코디자인, 고속 I/O·SerDes·인터커넥트(`PCIe Gen6/7`, `CXL`, `Retimer`, `CPO`, `OCS`), "
+                        "(일반 포함) 아날로그/혼성신호(`PLL`/`CDR`, `AFE`, `ADC`/`DAC`), 메모리·연산 회로(`HBM` PHY, `SRAM`, `CIM`), 상용 AI 가속기/엣지 NPU 전기·회로·시스템 아키텍처(HW-Board-System은 최근 7일 이내). "
+                        "**동료심사 논문(HW-Circuit-Research, 최근 14일 이내):** `ISSCC`/`VLSI Circuits`/`CICC`/`ESSERC`/`A-SSCC`/`IEEE JSSC`/`SSC-L`/`TCAS-I·II`/`TPEL`/`APEC`/`ECCE`/`COMPEL`/`ISCAS`, `DesignCon`/`IEEE EPEPS`/`EMC+SIPI`/`SPI`/`EDAPS`/`OFC`(전기-광 회로 트랙)/`Hot Interconnects`/`T-EMC`/`T-MTT`/`ECTC`(전기적 SI/PI 트랙). "
+                        "**절대 금지:** 일상적 소자 물성, 단순 DRAM 셀/재료·제조 레시피 연구(일반 `IEDM` 세부 논문), 회로·SI/PI 실체가 없는 미확인 OSAT/PLP/기판 제조 라인 루머로 대체하지 마십시오(`GAA`/`CFET`/`BSPDN`급 또는 `CXMT`급 시장 도약 예외는 최대 1건). "
                         "최종 리포트는 무조건 4개의 항목으로 채워져야 합니다.\n"
-                        "4. **난이도 엄수:** 모든 HW/SI-PI/PMIC 설명은 연구직(PhD)이 아닌 **현업 제품 개발 엔지니어 / 전기전자 학부 3~4학년 수준**으로 쉽게 풀어쓰고(기초 직관 먼저, 전문 용어 1문장 정의), IEDM 등 공정 소식은 과도한 레시피 없이 회로·코디자인 영향과 실제 기업/제품 차별점(확정 vs. 목표) 중심으로 정리하십시오. AI 모델·에이전트 기사에는 실무 AX 활용 포인트를 반드시 포함하십시오.\n"
+                        "4. **난이도 엄수:** 모든 HW/회로/SI-PI/PMIC 설명은 연구직(PhD)이 아닌 **현업 제품 개발 엔지니어 / 전기전자 학부 3~4학년 수준**으로 쉽게 풀어쓰고(기초 직관 먼저, 전문 용어 1문장 정의), Tier 3 예외 공정 소식은 과도한 레시피 없이 회로·코디자인 영향과 실제 기업/제품 차별점(확정 vs. 목표) 중심으로 정리하십시오. AI 모델·에이전트 기사에는 실무 AX 활용 포인트를 반드시 포함하십시오.\n"
                         "5. 피드백에서 지적되지 않은 정상 항목은 불필요한 재작성 없이 원문을 최대한 유지하십시오.\n"
                         "6. Bloomberg, TechCrunch, The Economist 스타일의 명쾌하고 직관적인 비즈니스 영문(Plain English)으로 작성하고 인라인 수식 기호(LaTeX)는 절대 사용하지 마십시오.\n"
                         "7. 기존 섹션 구조(## [N]. [TITLE], Overview, Strategic Impact, Technical Deep Dive 등)를 정확히 유지하십시오."
@@ -1472,14 +1489,14 @@ def main():
                     refine_prompt = (
                         f"현재 실제 KST 시간은 {current_kst}입니다.\n"
                         "피드백에 기사 삭제나 전면 교체 지시가 없으므로, 기존 4개 기사의 주제와 핵심 팩트를 그대로 유지하면서 품질과 가독성을 다듬어 영문 최종본을 작성하십시오.\n"
-                        "1. 💡 [품질 보완 제안 적극 반영] 피드백의 개선 요청(사실 교정, **현업 개발자/학부 3~4학년 눈높이의 쉬운 설명**, AI 모델의 **AX 실무 적용 포인트**, 상용 가속기·엣지 NPU 실사용 기술 및 Google TPU 등 경쟁사 비교, IEDM 공정 소식의 회로·코디자인 영향 및 실제 기업/제품 차별점)을 본문에 완벽히 녹여내십시오.\n"
+                        "1. 💡 [품질 보완 제안 적극 반영] 피드백의 개선 요청(사실 교정, **현업 개발자/학부 3~4학년 눈높이의 쉬운 설명**, AI 모델의 **AX 실무 적용 포인트**, 상용 회로/가속기/엣지 NPU 실사용 기술 및 Google TPU 등 경쟁사 비교, 예외 허용된 Tier 3 빅이슈 공정 기사의 회로·코디자인 영향 및 실제 기업/제품 차별점)을 본문에 완벽히 녹여내십시오.\n"
                         "2. 기존 4개 기사 블록의 구조(## [N]. [TITLE], Overview, Strategic Impact, Technical Deep Dive 등), 메타데이터 태그, URL을 누락 없이 정확히 유지하십시오.\n"
                         "3. Bloomberg, TechCrunch, The Economist 스타일의 명쾌하고 직관적인 비즈니스 영문(Plain English)으로 다듬고, 인라인 수식 기호(LaTeX)는 절대 사용하지 마십시오.\n"
                         "4. 피드백에서 지적되지 않은 부분은 원문의 완성도를 훼손하지 않도록 최대한 보존하십시오."
                     )
 
                 sys_instruction = (
-                    "You are a top-tier AX & AI Accelerator Chip–Package–Board Co-Design Analyst and Editor in the style of Bloomberg, TechCrunch, and The Economist. "
+                    "You are a top-tier AX & Impact-First Circuit / System-Level HW Analyst and Editor in the style of Bloomberg, TechCrunch, and The Economist. "
                     "Refine the news draft in clear, accessible modern business English tailored to a practical product-development hardware engineer / 3rd–4th year EE undergraduate (no unexplained PhD jargon), accurately applying the feedback.\n\n"
                     f"[GLOBAL RULES & FORMAT]\n{base_prompt_content}"
                 )
@@ -1553,8 +1570,8 @@ def main():
                 f"Your task is to translate and polish this finalized AI briefing into clear, accessible English tailored to a practical product-development hardware engineer (non-PhD) / 3rd–4th year EE undergraduate building AX capability. "
                 f"Style & Tone Directives:\n"
                 f"1. AVOID dense PhD-level academic jargon, archaic phrasing, or labyrinthine sentence structures.\n"
-                f"2. Make the writing crisp, active, and intuitive so that AX workflows, specialized model breakthroughs, and Chip–Package–Board SI/PI/PMIC concepts are immediately understandable from EE fundamentals (V=IR, L·di/dt, impedance/reflection, heat, stability).\n"
-                f"3. When specialized technical terms or acronyms appear (e.g., COM, PSIJ, SSN, CPM, VPD, OCS, CPO, RHP Zero), keep a concise plain-English 1-sentence explanation at first use while preserving technical accuracy.\n"
+                f"2. Make the writing crisp, active, and intuitive so that AX workflows, specialized model breakthroughs, and circuit/SI-PI/PMIC concepts are immediately understandable from EE fundamentals (V=IR, L·di/dt, impedance/reflection, heat, stability).\n"
+                f"3. When specialized technical terms or acronyms appear (e.g., COM, PSIJ, SSN, CPM, VPD, 800VDC, TLVR, Retimer, PLL/CDR, AFE, CIM, OCS, CPO, RHP Zero), keep a concise plain-English 1-sentence explanation at first use while preserving technical accuracy.\n"
                 f"4. Rules: preserve all section headers, metadata tags, data tables, URLs, and exact numerical figures as-is. NEVER introduce inline LaTeX.\n"
                 f"5. Output only the translated report with no commentary, preamble, or explanatory notes."
             )

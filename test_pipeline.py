@@ -64,11 +64,34 @@ def run_smoke_tests():
         "PSIJ",
         "Google TPU",
         "OCS",
-        "60:40",
+        "Retimer",
+        "PLL",
+        "CDR",
+        "AFE",
+        "ADC",
+        "CIM",
+        "800VDC",
+        "GAA",
+        "CFET",
+        "BSPDN",
+        "CXMT",
+        "No Fixed Sub-Domain Quota",
         "AX",
         "undergraduate",
     ):
         assert required_phrase in news_prompt, f"prompt/news.txt 핵심 지침 누락: {required_phrase}"
+    assert "60:40" not in news_prompt, "prompt/news.txt에 폐기된 60:40 고정 비율이 남아 있음"
+
+    with open("AGENTS.md", "r", encoding="utf-8") as f:
+        agents_md = f.read()
+    assert "60:40" not in agents_md, "AGENTS.md에 폐기된 60:40 고정 비율이 남아 있음"
+    for required_agent_phrase in ("GAA", "CFET", "BSPDN", "CXMT", "Retimer", "PLL", "CIM", "800VDC"):
+        assert required_agent_phrase in agents_md, f"AGENTS.md 핵심 지침 누락: {required_agent_phrase}"
+
+    with open("prompt/html_content.txt", "r", encoding="utf-8") as f:
+        html_prompt = f.read()
+    for required_html_phrase in ("CIRCUIT / PMIC", "track-pmic", "Retimer"):
+        assert required_html_phrase in html_prompt, f"prompt/html_content.txt 핵심 지침 누락: {required_html_phrase}"
 
     with open("prompt/template.html", "r", encoding="utf-8") as f:
         template_html = f.read()
@@ -150,6 +173,27 @@ Key specifications:
     cand = select_hw_visual_candidate(parsed_meta)
     assert cand is not None and cand["index"] == 2, "HW 3D 시각화 후보 선정 실패"
 
+    circuit_vs_pkg_meta = [
+        {
+            "index": 3,
+            "title": "Unconfirmed Square-Panel Packaging Capacity Expansion Rumor",
+            "slot_category": "6",
+            "paradigm_shift_category": "HW-Board-System",
+            "software_or_hardware_focus": "HW",
+            "raw_block": "Fab-line packaging substrate sampling rumor without circuit specs.",
+        },
+        {
+            "index": 4,
+            "title": "800VDC Hybrid DC-DC VRM With PCIe Gen7 Retimer PDN Co-Design",
+            "slot_category": "6",
+            "paradigm_shift_category": "HW-Board-System",
+            "software_or_hardware_focus": "HW",
+            "raw_block": "TLVR DrMOS VRM, Retimer CTLE/DFE equalization, PLL/CDR clocking, and VNA PDN validation.",
+        },
+    ]
+    circuit_cand = select_hw_visual_candidate(circuit_vs_pkg_meta)
+    assert circuit_cand is not None and circuit_cand["index"] == 4, "회로/인터커넥트 기사가 패키징 제조 루머보다 우선 선정되지 않음"
+
     sample_bracket_md = """
 [1]. Commercial Edge NPU Launch With Ecosystem SDK
 Source: Vendor Newsroom
@@ -222,7 +266,7 @@ software_or_hardware_focus: SW
       </script>
     </article>
     <article class="paper-section" id="art2">
-      <div class="article-eyebrow"><span class="track-badge track-pmic">PMIC PAPER</span><span class="article-date">2026-10-16</span></div>
+      <div class="article-eyebrow"><span class="track-badge track-pmic">CIRCUIT / PMIC</span><span class="article-date">2026-10-16</span></div>
       <h2>Article Two Hybrid SC VPD</h2>
       <div class="intuition-box"><h4>Intuitive Physical Analogy</h4><p>Vertical delivery shortens the copper path.</p></div>
       <div class="concept-box"><h4>Key Hardware Concepts</h4><ul><li><strong>VPD:</strong> Vertical power delivery under the die.</li></ul></div>
