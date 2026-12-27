@@ -78,6 +78,7 @@ def run_smoke_tests():
         "No Fixed Sub-Domain Quota",
         "AX",
         "undergraduate",
+        "Everyday Analogy",
     ):
         assert required_phrase in news_prompt, f"prompt/news.txt 핵심 지침 누락: {required_phrase}"
     assert "60:40" not in news_prompt, "prompt/news.txt에 폐기된 60:40 고정 비율이 남아 있음"
@@ -85,12 +86,12 @@ def run_smoke_tests():
     with open("AGENTS.md", "r", encoding="utf-8") as f:
         agents_md = f.read()
     assert "60:40" not in agents_md, "AGENTS.md에 폐기된 60:40 고정 비율이 남아 있음"
-    for required_agent_phrase in ("GAA", "CFET", "BSPDN", "CXMT", "Retimer", "PLL", "CIM", "800VDC"):
+    for required_agent_phrase in ("GAA", "CFET", "BSPDN", "CXMT", "Retimer", "PLL", "CIM", "800VDC", "spec-drawer"):
         assert required_agent_phrase in agents_md, f"AGENTS.md 핵심 지침 누락: {required_agent_phrase}"
 
     with open("prompt/html_content.txt", "r", encoding="utf-8") as f:
         html_prompt = f.read()
-    for required_html_phrase in ("CIRCUIT / PMIC", "track-pmic", "Retimer"):
+    for required_html_phrase in ("CIRCUIT / PMIC", "track-pmic", "Retimer", "spec-drawer", "What Happened &amp; Why It Matters"):
         assert required_html_phrase in html_prompt, f"prompt/html_content.txt 핵심 지침 누락: {required_html_phrase}"
 
     with open("prompt/template.html", "r", encoding="utf-8") as f:
@@ -113,6 +114,7 @@ def run_smoke_tests():
         style_css = f.read()
     for css_selector in (
         ".concept-box",
+        ".spec-drawer",
         ".code-term",
         ".outlook-list",
         ".arch-diagram-wrap",
@@ -424,26 +426,64 @@ software_or_hardware_focus: SW
     norm_with_fb = inject_chart_fallbacks(inline_chart_html)
     assert '<div class="chart-container"><div id="chart-art1-1"></div>\n      <div class="chart-fallback">' in norm_with_fb, "정규화 후 폴백이 .chart-container 내부에 삽입되지 않음"
 
-    if os.path.exists("index.html"):
-        import re as _re
-        with open("index.html", "r", encoding="utf-8") as f:
-            live_index = f.read()
-        main_m = _re.search(r"<main>(.*?)</main>", live_index, _re.DOTALL)
-        assert main_m, "index.html에서 <main> 태그를 찾을 수 없음"
-        live_main = main_m.group(1)
-        live_c_ids = _re.findall(r'id=["\'](chart-art\d+-[a-zA-Z0-9_-]+)["\']', live_main)
-        live_fb_count = live_main.count('class="chart-fallback"')
-        assert live_fb_count == len(live_c_ids), f"index.html 차트 수({len(live_c_ids)})와 폴백 수({live_fb_count}) 불일치"
-        live_main_pre_fallback = _re.sub(
-            r'<div\s+class="chart-fallback">.*?</table></div>',
-            '',
-            live_main,
-            flags=_re.DOTALL,
+    # QA-leak phrases must be rejected in reader-facing HTML
+    for leak_phrase in (
+        "pending primary-source verification",
+        "strict 24-hour cutoff",
+        "replace the current search redirect",
+        "corrected from +22%",
+    ):
+        leaked_html = sample_valid_html.replace(
+            "<h2>Article Three Code</h2>",
+            f"<h2>Article Three Code</h2><p>Note: {leak_phrase}.</p>",
         )
-        validate_articles_content(live_main_pre_fallback)
+        try:
+            validate_articles_content(leaked_html)
+            raise AssertionError(f"내부 감사 문구 차단 실패: {leak_phrase}")
+        except ValueError:
+            pass
+
+    # Wall-of-text paragraph (>95 words outside .spec-drawer) must be rejected
+    long_p_words = " ".join(["signal"] * 100)
+    wall_of_text_html = sample_valid_html.replace(
+        "<h2>Article Three Code</h2>",
+        f"<h2>Article Three Code</h2><p>{long_p_words}.</p>",
+    )
+    try:
+        validate_articles_content(wall_of_text_html)
+        raise AssertionError("95단어 초과 장문 통문단 차단 실패")
+    except ValueError:
+        pass
+
+    # Long reference content inside <details class="spec-drawer"> must be allowed
+    drawer_html = sample_valid_html.replace(
+        "<h2>Article Three Code</h2>",
+        f'<h2>Article Three Code</h2><details class="spec-drawer"><summary>Specs</summary><div class="spec-drawer-body"><p>{long_p_words}.</p></div></details>',
+    )
+    validate_articles_content(drawer_html)
+
+    import re as _re
+    for live_path in ("index.html", "archive/2026-12-27.html"):
+        if os.path.exists(live_path):
+            with open(live_path, "r", encoding="utf-8") as f:
+                live_doc = f.read()
+            main_m = _re.search(r"<main>(.*?)</main>", live_doc, _re.DOTALL)
+            assert main_m, f"{live_path}에서 <main> 태그를 찾을 수 없음"
+            live_main = main_m.group(1)
+            live_c_ids = _re.findall(r'id=["\'](chart-art\d+-[a-zA-Z0-9_-]+)["\']', live_main)
+            live_fb_count = live_main.count('class="chart-fallback"')
+            assert live_fb_count == len(live_c_ids), f"{live_path} 차트 수({len(live_c_ids)})와 폴백 수({live_fb_count}) 불일치"
+            assert '<details class="spec-drawer">' in live_main, f"{live_path}에 <details class=\"spec-drawer\">가 누락됨"
+            live_main_pre_fallback = _re.sub(
+                r'<div\s+class="chart-fallback">.*?</table></div>',
+                '',
+                live_main,
+                flags=_re.DOTALL,
+            )
+            validate_articles_content(live_main_pre_fallback)
 
     print("✅ 4. Phase 5 HTML validator, interactive diagrams, 3D figure injection, source bars & assembly verified.")
-    print("✅ 5. Chart script truncation, missing-script, normalization, horizontal-bar, annotated 3D & live index.html regressions verified.")
+    print("✅ 5. Chart script truncation, missing-script, normalization, horizontal-bar, annotated 3D, QA-leak, readability, spec-drawer & live HTML regressions verified.")
     print("🎉 All smoke tests passed successfully!")
 
 

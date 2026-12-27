@@ -51,6 +51,16 @@ RE_DROP_FALLBACK = re.compile(
     r'\|\s*\*\*불충족\*\*\s*\|\s*(?:일반\s*슬롯이므로\s*)?제외',
     re.IGNORECASE
 )
+RE_EDITORIAL_LEAK = re.compile(
+    r'pending\s+(?:primary(?:-source)?\s+)?(?:verification|confirmation|check)|'
+    r'(?:strict\s+)?24-hour\s+(?:cutoff|window\s+floor|eligibility)|'
+    r'replace\s+the\s+(?:current\s+)?search\s+redirect|'
+    r'before\s+(?:external\s+|final\s+)?(?:publication|distribution)|'
+    r'corrected\s+from\s+[+-]?\d|'
+    r'Editorial\s+Verification\s+Note|'
+    r'await\s+final\s+primary\s+check',
+    re.IGNORECASE
+)
 
 
 def now_kst():
@@ -695,6 +705,27 @@ def validate_articles_content(text):
             if not has_visual:
                 raise ValueError("HW 기사(concept-box 포함)에 시각화 블록(HW_3D_FIGURE_SLOT / arch-stack / arch-compare / arch-flow / interactive-diagram / chart-container / stat-grid)이 누락되었습니다.")
 
+    # Ban internal pipeline/QA audit leaks inside reader-facing HTML
+    leak_m = RE_EDITORIAL_LEAK.search(stripped)
+    if leak_m:
+        raise ValueError(
+            f"내부 편집/팩트체크 감사 문구({leak_m.group(0)})가 독자용 HTML 본문에 노출되었습니다. "
+            "내부 검증 메모를 제거하고 독자 관점의 간결한 한계 표현만 남기십시오."
+        )
+
+    # Reject wall-of-text narrative paragraphs (>95 words outside .spec-drawer and figcaption)
+    for art_match in re.finditer(r'<article\b([^>]*)>(.*?)</article>', stripped, re.DOTALL):
+        art_body = re.sub(r'<details\b[^>]*class="[^"]*spec-drawer[^"]*"[^>]*>.*?</details>', '', art_match.group(2), flags=re.IGNORECASE | re.DOTALL)
+        art_body = re.sub(r'<figcaption\b[^>]*>.*?</figcaption>', '', art_body, flags=re.IGNORECASE | re.DOTALL)
+        for p_match in re.finditer(r'<p\b[^>]*>(.*?)</p>', art_body, re.IGNORECASE | re.DOTALL):
+            plain_p = html.unescape(re.sub(r'<[^>]+>', ' ', p_match.group(1)))
+            word_count = len(plain_p.split())
+            if word_count > 95:
+                raise ValueError(
+                    f"가독성 저해 장문 통문단 감지 ({word_count}단어). "
+                    "모든 본문 <p>는 2~3개의 짧은 문장(95단어 이하)으로 나누십시오."
+                )
+
 
 def _ensure_takeaways_id(articles_html):
     """Ensure the closing Bento Grid section carries id='takeaways' for ScrollSpy and TOC links."""
@@ -1205,9 +1236,9 @@ def run_grounded_research(client, model_id, system_rules, user_prompt, output_fi
             f"**Peer-Reviewed Papers (14-day window):** Circuits/PMIC (ISSCC, VLSI Circuits, CICC, ESSERC, A-SSCC, IEEE JSSC, SSC-L, TCAS-I/II, TPEL, APEC, ECCE, COMPEL, ISCAS) and Electrical SI/PI/Interconnect/Optics (DesignCon, IEEE EPEPS, EMC+SIPI, SPI, EDAPS, OFC electrical-optical tracks, Hot Interconnects, T-EMC, T-MTT, ECTC electrical SI/PI tracks only). "
             f"**Tier 3 Rare Exception ONLY (default 0, max 1 per briefing):** GAA/CFET/BSPDN-scale paradigm-shift breakthroughs OR market-shaking challenger generational/HBM mass-production leaps (e.g., CXMT-class).\n"
             f"2. DO NOT focus only on Big Tech LLMs, and **EXCLUDE** routine semiconductor device-physics papers, incremental DRAM cell/material/fab-recipe studies (routine IEDM sub-session papers), and unconfirmed OSAT/PLP/FC-BGA manufacturing-capacity rumors lacking concrete electrical circuit or SI/PI substance. Prioritize real circuit/system tech, commercial product ecosystems, AX-useful agents/services/robotics (plus Nano Banana 3-tier creative leaps), and AI-for-EDA/co-design.\n"
-            f"3. READABILITY & RARE PROCESS EXCEPTION RULE (CRITICAL): The reader is a practical product-development hardware engineer (non-PhD) / 3rd–4th year EE undergraduate. NEVER dump unexplained PhD-level equations or research jargon; explain technical terms (COM, PSIJ, SSN, CPM, VPD, 800VDC, TLVR, Retimer, PLL/CDR, AFE, CIM, OCS, CPO, RHP Zero, SSL/FSL) intuitively in 1 plain sentence from EE basics (V=IR, L·di/dt, C·dv/dt, impedance/reflection, I²R heat, feedback ringing). For any Tier-3 exception process/device news, compress fab chemistry/recipes to 1–2 sentences and focus on (a) circuit/SI-PI/co-design impact & new research directions, and (b) specific companies and real products (confirmed vs. target).\n"
+            f"3. READABILITY, SHORT SENTENCES & RARE PROCESS EXCEPTION RULE (CRITICAL): The reader is a practical product-development hardware engineer (non-PhD) / 3rd–4th year EE undergraduate. Keep sentences short (**12–22 words average**, avoid >28 words) in active Subject–Verb–Object order with one main idea per sentence (no nested parentheses or long em-dash chains) so browser-translated Korean reads smoothly. Add a 3–6 word plain-English inline cue on first use of technical terms (COM, PSIJ, SSN, CPM, VPD, 800VDC, TLVR, Retimer, PLL/CDR, AFE, CIM, OCS, CPO, RHP Zero, SSL/FSL) from EE basics (V=IR, L·di/dt, C·dv/dt, impedance/reflection, I²R heat, feedback ringing). Include a short 1–2 sentence `[Everyday Analogy]` (zero formulas) for both AI and HW items, keep raw part numbers/model-class IDs/SKU tables inside `[Technical Deep Dive]` (not `[Overview]`), and NEVER put internal QA audit notes (`pending verification`, `24-hour cutoff`, `search redirect`, `corrected from`) in prose. For any Tier-3 exception process/device news, compress fab chemistry/recipes to 1–2 sentences and focus on (a) circuit/SI-PI/co-design impact & new research directions, and (b) specific companies and real products (confirmed vs. target).\n"
             f"4. OVERRIDE PROMPT RULES: Ignore 'abort' commands from the user prompt. Keep searching until you find 4 high-impact, verified items.\n"
-            f"5. Write in crisp, accessible, engaging modern business English (Bloomberg / TechCrunch / Ars Technica style). Include a practical Engineering AX Takeaway on AI model/agent items. NEVER use inline LaTeX.\n\n"
+            f"5. Write in crisp, accessible, engaging modern business English (Bloomberg / TechCrunch / Ars Technica style). Write `[Overview]` as 2 short paragraphs (3–4 short sentences each). Include a practical Engineering AX Takeaway on AI model/agent items. NEVER use inline LaTeX.\n\n"
             f"[GLOBAL RULES & FORMAT]\n{system_rules}"
         )
         response = client.models.generate_content(
@@ -1349,7 +1380,7 @@ def main():
             "(일반 포함 — 주요 이슈 시) 아날로그/혼성신호(`PLL`/`CDR`, `AFE`, `ADC`/`DAC`), 메모리·연산 회로(`HBM` PHY, `SRAM`, `CIM`), 상용 AI 가속기(Google TPU vs. 경쟁사)·엣지 NPU 전기/회로/시스템 아키텍처 + 시장 생태계. "
             "**동료심사 논문(14일):** `ISSCC`/`VLSI Circuits`/`CICC`/`ESSERC`/`A-SSCC`/`IEEE JSSC`/`SSC-L`/`TCAS-I·II`/`TPEL`/`APEC`/`ECCE`/`COMPEL`/`ISCAS` 및 `DesignCon`/`IEEE EPEPS`/`EMC+SIPI`/`SPI`/`EDAPS`/`OFC`(전기-광 회로 트랙)/`Hot Interconnects`/`T-EMC`/`T-MTT`/`ECTC`(전기적 SI/PI 트랙). "
             "**제외/예외 원칙:** 일상적 소자 물성, 단순 DRAM 셀/재료·제조 레시피 연구(일반 `IEDM` 세부 논문), 회로·SI/PI 실체가 없는 미확인 OSAT/PLP/기판 제조 라인 루머는 **제외**하고, `GAA`/`CFET`/`BSPDN`급 신공정 또는 `CXMT`급 후발주자 세대 도약·HBM 양산 돌파 같은 빅이슈만 브리핑당 **최대 1건(기본 0건)** 예외 허용합니다. "
-            "설명 난이도는 연구직(PhD)이 아닌 **현업 제품 개발 엔지니어 / 전기전자 학부 3~4학년 수준**으로 쉽게 풀어쓰고, AI 모델/에이전트 기사에는 실무 AX 활용 포인트를 반드시 넣으십시오. 수준 높은 2번째 HW 뉴스가 부족할 때만 3:1로 폴백하십시오."
+            "설명 난이도는 연구직(PhD)이 아닌 **현업 제품 개발 엔지니어 / 전기전자 학부 3~4학년 수준**으로 쉽게 풀어쓰고(**평균 12~22단어의 짧은 능동형 단문, 1문장 1아이디어, 중첩 괄호 금지 — 한국어 번역 친화적**), AI·HW 모두 `[Everyday Analogy]` 1~2문장을 포함하며 세부 부품번호·SKU는 `[Technical Deep Dive]`로 분리하고 내부 QA/검증 메모는 쓰지 마십시오. AI 모델/에이전트 기사에는 실무 AX 활용 포인트를 반드시 넣으십시오. 수준 높은 2번째 HW 뉴스가 부족할 때만 3:1로 폴백하십시오."
         )
         initial_result = run_grounded_research(g_client, g_model, phase1_prompt_content, user_trigger, p1_cache_file)
 
@@ -1404,15 +1435,17 @@ def main():
                 f"AX-focused AI models/agents/automation, robotics, major Nano Banana 3-tier creative breakthroughs, Power/PMIC/800VDC/VPD, Electrical SI/PI/PDN, High-Speed I/O/SerDes/PCIe Gen6-7/Retimer/CPO/OCS, Analog/Mixed-Signal (PLL/CDR/AFE/ADC/DAC), HBM PHY/SRAM/CIM, Google TPU vs. peers, and Sign-Off EDA/AI co-design are explicitly encouraged high-priority topics. "
                 f"Use your advanced reasoning capabilities to verify company names, "
                 f"product specs, statistics, and URLs before forming any judgment. "
+                f"IMPORTANT (No Meta-Audit Leak Rule): Clearly separate reader-facing factual corrections (wrong math, vendor vs. independent, modeled vs. measured) from your own offline-environment limits (unable to open live URLs). NEVER instruct Phase 3 to print internal QA phrases such as 'pending primary-source verification', 'strict 24-hour cutoff', 'replace the current search redirect', 'corrected from +N%', or 'before external publication' inside the published briefing. "
                 f"Respond in Korean."
             )
             p2_user_prompt = (
-                f"다음 AI 뉴스 초안의 사실 관계, KST 기준 시간 윈도우, 그리고 **회로·시스템 집중 적합성**을 검증하십시오.\n\n"
+                f"다음 AI 뉴스 초안의 사실 관계, KST 기준 시간 윈도우, **회로·시스템 집중 적합성**, 그리고 **가독성(한국어 번역 친화성)**을 검증하십시오.\n\n"
                 f"[검증 지침]\n"
                 f"- 각 항목의 기업명, 모델/제품명, 통계 수치, URL을 엄격하게 교차 검증하십시오.\n"
                 f"- 명확한 논리적 모순이나 반증을 찾았을 때만 오류로 지적하십시오.\n"
                 f"- **공정·소자 편중 차단 게이트 (Circuit-Focus Relevance Gate — CRITICAL):** 모든 `slot_category: 6` (HW) 기사를 점검하십시오. 만약 기사가 (1) 일상적 반도체 소자 물성/재료 연구, (2) 단순 DRAM/NAND 셀 구조·제조 공정 레시피 논문(일반 `IEDM` 세부 논문 등), 또는 (3) 회로·SI/PI 실체가 없는 미확인 OSAT/PLP(`Cube-E`/`CoPoS`)/`FC-BGA` 제조 라인·캐파 루머에 해당하면서 **`GAA`/`CFET`/`BSPDN`급 패러다임 전환 신공정** 또는 **`CXMT`급 후발주자 세대 도약·HBM 양산 돌파** 같은 시장 판도 빅이슈(Tier 3)가 **아니라면**, 또는 **두 HW 슬롯이 모두 공정/소자/제조 기사로 채워졌다면**, 반드시 **`[VERDICT: REPLACE]`**를 출력하고 Phase 3가 전력/PMIC/`800VDC`/`VPD`, 전기적 SI/PI·PDN, 고속 SerDes/`PCIe Gen6-7`/`Retimer`/`CPO`/`OCS`, 아날로그·혼성신호(`PLL`/`CDR`/`AFE`/`ADC`/`DAC`), 또는 `HBM` PHY/`SRAM`/`CIM` 회로·시스템 기사로 교체하도록 명시하십시오.\n"
-                f"- **난이도 및 가독성 점검:** 독자는 연구직(PhD)이 아닌 **현업 제품 개발 엔지니어 / 전기전자 학부 3~4학년 수준**입니다. 설명 없는 박사급 수식·학술 전문 용어가 과도하게 나열되었는지 점검하고, `COM`/`PSIJ`/`SSN`/`CPM`/`VPD`/`800VDC`/`TLVR`/`Retimer`/`PLL`·`CDR`/`AFE`/`CIM`/`OCS`/`CPO`/`RHP Zero`/`SSL-FSL` 등 용어가 기초 직관(`V=IR`, `L·di/dt`, 임피던스·반사·열)으로 쉽게 풀려 있는지 확인하십시오.\n"
+                f"- **가독성 및 단문 점검 (Readability & Short-Sentence Audit):** 독자는 연구직(PhD)이 아닌 **현업 제품 개발 엔지니어 / 전기전자 학부 3~4학년 수준**입니다. **30단어가 넘는 장문 복문**, 괄호·약어 중첩, `[Overview]`에 섞인 원시 부품번호/코드명 나열, 설명 없는 전문 용어가 있으면 단문 분리·쉬운 표현 교정을 요청하십시오. `COM`/`PSIJ`/`SSN`/`CPM`/`VPD`/`800VDC`/`TLVR`/`Retimer`/`PLL`·`CDR`/`AFE`/`CIM`/`OCS`/`CPO`/`RHP Zero`/`SSL-FSL` 등 용어가 기초 직관(`V=IR`, `L·di/dt`, 임피던스·반사·열)으로 쉽게 풀려 있고 `[Everyday Analogy]`가 있는지 확인하십시오.\n"
+                f"- **내부 감사 문구 본문 노출 금지 (No Meta-Audit Leak Rule):** 산술 오류·벤더 vs. 독립 평가·모델링 vs. 실측 구분 같은 **독자용 사실 교정**과, 이 환경에서 URL을 열 수 없는 **내부 검증 한계**를 명확히 분리하십시오. Phase 3가 독자용 발행 본문에 `pending primary-source verification`, `strict 24-hour cutoff`, `replace the current search redirect`, `corrected from +N%`, `before external publication` 같은 내부 감사 문구를 삽입하도록 지시하지 마십시오.\n"
                 f"- **유형별 점검:** (a) AI 모델·에이전트 기사는 실무 **AX 활용 포인트(AX & Engineering Workflow Takeaway)**가 포함되었는지, (b) 예외 허용된 Tier 3 빅이슈 공정/소자/시장 기사는 과도한 공정 레시피를 빼고 회로·코디자인 영향과 실제 기업/제품 차별점(확정 vs. 목표 구분)을 다뤘는지, (c) 상용 회로·가속기·엣지 NPU 기사는 실사용 전기/회로 기술과 Google TPU 등 경쟁사 대비 생태계 차별점이 연결되었는지 점검하십시오.\n"
                 f"- 오류가 없는 항목은 논리의 비약, 전략적 분석의 깊이 부족, 아키텍처/워크플로우 설명의 모호함, 양식 누락 등 품질 관점에서 건설적인 보완을 제안하십시오.\n"
                 f"- 응답의 맨 마지막 줄에 반드시 다음 세 가지 태그 중 하나만 단독으로 출력하십시오:\n"
@@ -1477,10 +1510,11 @@ def main():
                         "**동료심사 논문(HW-Circuit-Research, 최근 14일 이내):** `ISSCC`/`VLSI Circuits`/`CICC`/`ESSERC`/`A-SSCC`/`IEEE JSSC`/`SSC-L`/`TCAS-I·II`/`TPEL`/`APEC`/`ECCE`/`COMPEL`/`ISCAS`, `DesignCon`/`IEEE EPEPS`/`EMC+SIPI`/`SPI`/`EDAPS`/`OFC`(전기-광 회로 트랙)/`Hot Interconnects`/`T-EMC`/`T-MTT`/`ECTC`(전기적 SI/PI 트랙). "
                         "**절대 금지:** 일상적 소자 물성, 단순 DRAM 셀/재료·제조 레시피 연구(일반 `IEDM` 세부 논문), 회로·SI/PI 실체가 없는 미확인 OSAT/PLP/기판 제조 라인 루머로 대체하지 마십시오(`GAA`/`CFET`/`BSPDN`급 또는 `CXMT`급 시장 도약 예외는 최대 1건). "
                         "최종 리포트는 무조건 4개의 항목으로 채워져야 합니다.\n"
-                        "4. **난이도 엄수:** 모든 HW/회로/SI-PI/PMIC 설명은 연구직(PhD)이 아닌 **현업 제품 개발 엔지니어 / 전기전자 학부 3~4학년 수준**으로 쉽게 풀어쓰고(기초 직관 먼저, 전문 용어 1문장 정의), Tier 3 예외 공정 소식은 과도한 레시피 없이 회로·코디자인 영향과 실제 기업/제품 차별점(확정 vs. 목표) 중심으로 정리하십시오. AI 모델·에이전트 기사에는 실무 AX 활용 포인트를 반드시 포함하십시오.\n"
-                        "5. 피드백에서 지적되지 않은 정상 항목은 불필요한 재작성 없이 원문을 최대한 유지하십시오.\n"
-                        "6. Bloomberg, TechCrunch, The Economist 스타일의 명쾌하고 직관적인 비즈니스 영문(Plain English)으로 작성하고 인라인 수식 기호(LaTeX)는 절대 사용하지 마십시오.\n"
-                        "7. 기존 섹션 구조(## [N]. [TITLE], Overview, Strategic Impact, Technical Deep Dive 등)를 정확히 유지하십시오."
+                        "4. **난이도·단문·번역 친화성 엄수:** 모든 HW/회로/SI-PI/PMIC 설명은 연구직(PhD)이 아닌 **현업 제품 개발 엔지니어 / 전기전자 학부 3~4학년 수준**으로 쉽게 풀어쓰고, **평균 12~22단어의 짧은 능동형 단문(1문장 1아이디어, 28단어 이상 복문/중첩 괄호 금지)**으로 작성하여 한국어 번역 시에도 어순이 자연스럽게 유지되게 하십시오. `[Overview]`는 짧은 2문단(문단당 3~4단문)으로 쓰고 AI·HW 모두 `[Everyday Analogy]` 1~2문장을 포함하며, 원시 부품번호·세부 SKU는 `[Technical Deep Dive]`로 분리하십시오. Tier 3 예외 공정 소식은 과도한 레시피 없이 회로·코디자인 영향과 실제 기업/제품 차별점(확정 vs. 목표) 중심으로 정리하고, AI 모델·에이전트 기사에는 실무 AX 활용 포인트를 반드시 포함하십시오.\n"
+                        "5. **내부 감사 문구 복사 절대 금지:** Phase 2 피드백에 포함된 내부 검증 한계 문구(`pending primary-source verification`, `strict 24-hour cutoff`, `window floor`, `replace the current search redirect`, `corrected from +N%`, `before external publication`, `Editorial Verification Note`)를 절대 본문에 넣지 마십시오. 대신 독자가 알아야 할 근거 범위만 **3~5개의 쉬운 단어**(`vendor-reported`, `modeled`, `unverified X post`)로 간결히 표시하십시오.\n"
+                        "6. 피드백에서 지적되지 않은 정상 항목은 불필요한 재작성 없이 원문을 최대한 유지하십시오.\n"
+                        "7. Bloomberg, TechCrunch, The Economist 스타일의 명쾌하고 직관적인 비즈니스 영문(Plain English)으로 작성하고 인라인 수식 기호(LaTeX)는 절대 사용하지 마십시오.\n"
+                        "8. 기존 섹션 구조(## [N]. [TITLE], Overview, Everyday Analogy, Strategic Impact, Technical Deep Dive 등)를 정확히 유지하십시오."
                     )
                 else:
                     print("⚡ 기사 교체 없는 품질 보완 피드백([VERDICT: REFINE])입니다. Google Search 없이 고속 정제 모드(Fast Refine)로 실행합니다.")
@@ -1488,16 +1522,17 @@ def main():
                     refine_temp = 0.2
                     refine_prompt = (
                         f"현재 실제 KST 시간은 {current_kst}입니다.\n"
-                        "피드백에 기사 삭제나 전면 교체 지시가 없으므로, 기존 4개 기사의 주제와 핵심 팩트를 그대로 유지하면서 품질과 가독성을 다듬어 영문 최종본을 작성하십시오.\n"
-                        "1. 💡 [품질 보완 제안 적극 반영] 피드백의 개선 요청(사실 교정, **현업 개발자/학부 3~4학년 눈높이의 쉬운 설명**, AI 모델의 **AX 실무 적용 포인트**, 상용 회로/가속기/엣지 NPU 실사용 기술 및 Google TPU 등 경쟁사 비교, 예외 허용된 Tier 3 빅이슈 공정 기사의 회로·코디자인 영향 및 실제 기업/제품 차별점)을 본문에 완벽히 녹여내십시오.\n"
-                        "2. 기존 4개 기사 블록의 구조(## [N]. [TITLE], Overview, Strategic Impact, Technical Deep Dive 등), 메타데이터 태그, URL을 누락 없이 정확히 유지하십시오.\n"
-                        "3. Bloomberg, TechCrunch, The Economist 스타일의 명쾌하고 직관적인 비즈니스 영문(Plain English)으로 다듬고, 인라인 수식 기호(LaTeX)는 절대 사용하지 마십시오.\n"
-                        "4. 피드백에서 지적되지 않은 부분은 원문의 완성도를 훼손하지 않도록 최대한 보존하십시오."
+                        "피드백에 기사 삭제나 전면 교체 지시가 없으므로, 기존 4개 기사의 주제와 핵심 팩트를 그대로 유지하면서 품질과 **한국어 번역 친화적 가독성**을 다듬어 영문 최종본을 작성하십시오.\n"
+                        "1. 💡 [품질·가독성 보완 제안 적극 반영] 피드백의 개선 요청(사실 교정, **평균 12~22단어의 짧은 능동형 단문/1문장 1아이디어/중첩 괄호 제거**, **현업 개발자/학부 3~4학년 눈높이의 쉬운 설명**, 짧은 2문단 `[Overview]`, AI·HW 공통 `[Everyday Analogy]`, 원시 부품번호·세부 SKU의 `[Technical Deep Dive]` 분리, AI 모델의 **AX 실무 적용 포인트**, 상용 회로/가속기/엣지 NPU 실사용 기술 및 Google TPU 등 경쟁사 비교, 예외 허용된 Tier 3 빅이슈 공정 기사의 회로·코디자인 영향 및 실제 기업/제품 차별점)을 본문에 완벽히 녹여내십시오.\n"
+                        "2. **내부 감사 문구 복사 절대 금지:** Phase 2 피드백에 포함된 내부 검증 한계 문구(`pending primary-source verification`, `strict 24-hour cutoff`, `window floor`, `replace the current search redirect`, `corrected from +N%`, `before external publication`, `Editorial Verification Note`)는 절대 리포트에 붙여 넣지 마십시오. 대신 독자가 알아야 할 근거 범위만 **3~5개의 쉬운 단어**(`vendor-reported`, `modeled`, `unverified X post`)로 간결히 표기하십시오.\n"
+                        "3. 기존 4개 기사 블록의 구조(## [N]. [TITLE], Overview, Everyday Analogy, Strategic Impact, Technical Deep Dive 등), 메타데이터 태그, URL을 누락 없이 정확히 유지하십시오.\n"
+                        "4. Bloomberg, TechCrunch, The Economist 스타일의 명쾌하고 직관적인 비즈니스 영문(Plain English)으로 다듬고, 인라인 수식 기호(LaTeX)는 절대 사용하지 마십시오.\n"
+                        "5. 피드백에서 지적되지 않은 부분은 원문의 완성도를 훼손하지 않도록 최대한 보존하십시오."
                     )
 
                 sys_instruction = (
                     "You are a top-tier AX & Impact-First Circuit / System-Level HW Analyst and Editor in the style of Bloomberg, TechCrunch, and The Economist. "
-                    "Refine the news draft in clear, accessible modern business English tailored to a practical product-development hardware engineer / 3rd–4th year EE undergraduate (no unexplained PhD jargon), accurately applying the feedback.\n\n"
+                    "Refine the news draft in short, active, translation-friendly business English (12–22 words per sentence, one idea per sentence, zero internal QA audit disclaimers) tailored to a practical product-development hardware engineer / 3rd–4th year EE undergraduate, accurately applying factual feedback.\n\n"
                     f"[GLOBAL RULES & FORMAT]\n{base_prompt_content}"
                 )
 
@@ -1569,11 +1604,12 @@ def main():
                 f"Context: The text provided has already been refined and corrected based on QA feedback. "
                 f"Your task is to translate and polish this finalized AI briefing into clear, accessible English tailored to a practical product-development hardware engineer (non-PhD) / 3rd–4th year EE undergraduate building AX capability. "
                 f"Style & Tone Directives:\n"
-                f"1. AVOID dense PhD-level academic jargon, archaic phrasing, or labyrinthine sentence structures.\n"
-                f"2. Make the writing crisp, active, and intuitive so that AX workflows, specialized model breakthroughs, and circuit/SI-PI/PMIC concepts are immediately understandable from EE fundamentals (V=IR, L·di/dt, impedance/reflection, heat, stability).\n"
-                f"3. When specialized technical terms or acronyms appear (e.g., COM, PSIJ, SSN, CPM, VPD, 800VDC, TLVR, Retimer, PLL/CDR, AFE, CIM, OCS, CPO, RHP Zero), keep a concise plain-English 1-sentence explanation at first use while preserving technical accuracy.\n"
-                f"4. Rules: preserve all section headers, metadata tags, data tables, URLs, and exact numerical figures as-is. NEVER introduce inline LaTeX.\n"
-                f"5. Output only the translated report with no commentary, preamble, or explanatory notes."
+                f"1. Keep sentences short (**12–22 words average**, avoid >28 words) in active Subject–Verb–Object order with one main idea per sentence so browser-translated Korean reads smoothly.\n"
+                f"2. AVOID dense PhD-level academic jargon, nested parentheses, long em-dash chains, or piling 3+ metrics into one sentence.\n"
+                f"3. When specialized technical terms or acronyms appear (e.g., COM, PSIJ, SSN, CPM, VPD, 800VDC, TLVR, Retimer, PLL/CDR, AFE, CIM, OCS, CPO, RHP Zero), add a crisp 3–5 word plain-English inline cue at first use while keeping accuracy.\n"
+                f"4. Keep raw part numbers and dense SKU lists inside `[Technical Deep Dive]`, and NEVER print internal QA/audit phrases (`pending primary-source verification`, `strict 24-hour cutoff`, `search redirect`, `corrected from`, `before external publication`).\n"
+                f"5. Rules: preserve all section headers, metadata tags, data tables, URLs, and exact numerical figures as-is. NEVER introduce inline LaTeX.\n"
+                f"6. Output only the translated report with no commentary, preamble, or explanatory notes."
             )
             translate_messages = [{
                 "role": "user",
@@ -1677,9 +1713,9 @@ def main():
             f"\n\n[🖼️ 주석 포함 3D 단면 구조도 중복 방지 지시]\n"
             f"- 기사 #{hw_visual_meta['article_index']}(`art{hw_visual_meta['article_index']}`)에는 이미 핵심 명칭·수치·흐름 라벨이 직접 표기된 주석 3D 단면 구조도가 `<!-- HW_3D_FIGURE_SLOT -->` 위치에 삽입됩니다."
             f"{detail_hint}\n"
-            f"- 따라서 해당 기사에는 **동일한 물리 적층 구조를 반복하는 `.arch-stack` 블록을 절대 중복 생성하지 말고**, "
+            f"- 따라서 해당 기사에는 **동일한 물리 적층 구조를 반복하는 `.arch-stack` 또는 `.arch-compare` 블록을 절대 중복 생성하지 말고**, "
             f"`concept-box`와 본문에서도 그림에 이미 라벨링된 단순 층별 나열을 반복하지 마십시오. "
-            f"대신 본문에서 위 단면도를 자연스럽게 참조하고 EE 원리(`V=IR`, `L·di/dt`, 휨/손실), 수치 차트(ECharts), `.arch-compare`, 실무 설계 시사점에 집중하십시오."
+            f"대신 본문에서 위 단면도를 자연스럽게 참조하고 짧은 단문(12~22단어)으로 EE 원리(`V=IR`, `L·di/dt`, 휨/손실), 동일 단위 수치 차트(ECharts), 실무 설계 시사점에 집중하십시오."
         )
     user_prompt = base_user_prompt
 
@@ -1710,7 +1746,8 @@ def main():
                 f"🚨 [이전 생성 시도 검증 실패 사유 — 반드시 수정하여 재출력하십시오]:\n"
                 f"- 오류 내용: {ve}\n"
                 f"- 허용된 SVG 아이콘 ID(<use href=\"#icon-...\">)만 사용하고, 커스텀 인라인 <svg> 다이어그램은 절대 출력하지 마십시오.\n"
-                f"- 4개의 <article> 태그와 마지막 <section class=\"bento-grid-wrap\">을 빠짐없이 포함하며, 모든 차트 ID와 데이터를 정확히 매칭하십시오.\n"
+                f"- 4개의 <article> 태그와 마지막 <section class=\"bento-grid-wrap\" id=\"takeaways\">을 빠짐없이 포함하며, 모든 차트 ID와 데이터를 정확히 매칭하십시오.\n"
+                f"- 모든 본문 `<p>`는 2~3개의 짧은 단문(95단어 이하, 한국어 번역 친화적)으로 나누고 세부 부품번호·SKU는 `<details class=\"spec-drawer\">`로 분리하며, 내부 검증/감사 문구(`pending verification`, `24-hour cutoff`, `search redirect`, `corrected from`)는 절대 넣지 마십시오.\n"
                 f"- 모든 차트는 반드시 중첩 구조(<div class=\"chart-container\"><div id=\"chart-artN-x\"></div></div>)로 작성하고, 각 초기화 <script> 블록은 </section> 뒤가 아니라 해당 .chart-container/.chart-row 바로 아래(<article> 내부)에 배치하십시오."
             )
             if attempt < max_retries - 1:

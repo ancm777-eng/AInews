@@ -14,10 +14,13 @@
    - **일반 포함 (Tier 2 — 주요 이슈 시):** 아날로그/혼성신호 IC(`PLL`/`CDR`, `AFE`, `ADC`/`DAC`, 클럭/레퍼런스), 메모리·연산 회로 아키텍처(`HBM4/4E` PHY, `SRAM`, `CIM`), 주요 상용 AI 가속기(Google TPU vs. 경쟁사)·엣지 NPU의 전기·회로·시스템 아키텍처 발표.
    - **예외 허용 (Tier 3 — 빅이슈 소수):** `GAA`·`CFET`·`BSPDN`급 패러다임 전환 신공정/소자 돌파구, 또는 후발 주자(예: `CXMT` 등)의 세대 도약·HBM 양산 돌파처럼 반도체 시장 판도를 흔드는 굵직한 뉴스만 소수 예외 허용합니다(기본 0건, 브리핑당 최대 1건).
    - **축소/제외 (Tier 4 — 기본 차단):** 위 빅이슈에 해당하지 않는 일상적 소자 물성, 단순 DRAM 셀/재료·제조 공정 레시피 개선 연구(일반 `IEDM` 세부 논문 등), 회로/SI-PI 실체가 없는 미확인 OSAT/PLP/기판 제조 라인 루머.
-3. **설명 난이도 원칙 (CRITICAL — 현업 개발 / 학부 3~4학년 눈높이):**
+3. **설명 난이도 및 가독성 원칙 (CRITICAL — 현업 개발 / 학부 3~4학년 눈높이 & 한국어 번역 친화):**
    - 박사급 수식 유도나 설명 없는 학술 전문 용어 나열을 금지합니다.
    - `V = I·R`, `V = L·di/dt`, `I = C·dv/dt`, 임피던스/반사/손실, 발열(`I²R`), 피드백 링잉/안정성 등 **학부 기초 직관**에서 출발해, 실제 제품 개발에서 왜 문제인지(칩 리셋, 비트 에러, 열 스로틀링, PCB 층수·BOM 상승)로 풀어씁니다.
-   - `COM`, `PSIJ`, `SSN/SSO`, `1st/2nd/3rd droop`, `CPM`, `VPD`, `BSPDN`, `OCS`, `CPO`, `RHP Zero`, `SSL/FSL`, `PLL/CDR`, `AFE`, `Retimer`, `CIM`, `2-port shunt-through VNA` 등 전문 용어는 첫 등장 시 **쉬운 1문장 정의**를 붙입니다.
+   - **1문장 1아이디어·단문 원칙:** 평균 **12~22단어**(28단어 이상 복문 지양)의 짧은 능동형 영문(주어–동사–목적어)으로 작성하고, 중첩 괄호·긴 대시(`—`) 연쇄·한 문장 내 수치 3개 이상 나열을 피해 브라우저 한국어 번역 시에도 어순이 자연스럽게 유지되게 합니다.
+   - **단계적 정보 공개 (Progressive Disclosure):** 본문에는 핵심 헤드라인 수치 **3~5개**만 쉽게 풀고, 원시 부품번호·내부 모델 클래스명·샤드/SKU 표 등 세부 사양은 `<details class="spec-drawer">`에 분리 보존합니다.
+   - **내부 감사 문구 노출 금지:** `pending primary-source verification`, `strict 24-hour cutoff`, `search redirect`, `corrected from`, `before external publication`, `Editorial Verification Note` 같은 파이프라인 내부 검증 메모를 독자용 본문에 노출하지 않습니다.
+   - `COM`, `PSIJ`, `SSN/SSO`, `1st/2nd/3rd droop`, `CPM`, `VPD`, `BSPDN`, `OCS`, `CPO`, `RHP Zero`, `SSL/FSL`, `PLL/CDR`, `AFE`, `Retimer`, `CIM`, `2-port shunt-through VNA` 등 전문 용어는 첫 등장 시 **문장 내 쉬운 영문 단서(3~5단어)**와 함께 **쉬운 1문장 정의**를 붙입니다.
 4. **공정·소자·제조 제외 및 예외 허용 원칙:** 두 HW 슬롯(Slot 3, 4)을 공정/소자/패키징 제조 기사로 채우지 않습니다. `GAA`/`CFET`/`BSPDN`급 신공정 또는 `CXMT`급 후발주자 세대 도약·HBM 양산 돌파 같은 빅이슈에 한해 최대 1건만 예외 허용하며, 평소에는 상용 회로/시스템 신제품·생태계(공급망/PMIC/OEM/SDK)와 회로·SI/PI 핵심 연구에 집중합니다.
 5. **예외 공정 소식의 회로/코디자인 번역 (Rare Exception Filter):** Tier 3 예외 공정·소자 뉴스를 채택한 경우에도 공정 레시피·화학·기초 물리는 1~2문장으로 압축하고, **(a) 회로·SI/PI·패키지 설계 영향과 새 연구 주제**, **(b) 실제 어떤 회사의 어떤 제품에 어떤 차별점을 주는지**(확정 채택 vs. 목표 제품 구분) 중심으로 정리합니다.
 
@@ -65,6 +68,9 @@
 ## 4. Antigravity & Pipeline Execution Instructions
 
 - 자동 일일 브리핑(GitHub Actions)은 `origin/main`의 [prompt/news.txt](prompt/news.txt), [prompt/html_content.txt](prompt/html_content.txt), [main.py](main.py)를 직접 읽습니다. 기준 변경 시 이 세 파일과 본 `AGENTS.md`를 항상 함께 동기화합니다.
+- **표준 3-Section 기사 구조 (AI·HW 공통):** `1. What Happened & Why It Matters`(`.abstract-quote` 2문단 → `.intuition-box` 쉬운 일상 비유 → `.stat-grid`) → `2. How It Works` / `2. Key Shifts & Ecosystem Impact`(`.concept-box` 핵심 용어 2~3개 → 3D 단면도 슬롯 → 단문 원리 설명 → 시각화 → `<details class="spec-drawer">`) → `3. Practical Takeaway & Limits`(`.inline-callout` → `.outlook-list` 2~3개).
+- **시각화 절제 및 동일 단위 비교 원칙:** `.stat-grid`와 3D 단면도를 제외하고 2절 추가 시각화 위젯은 **최대 2개**로 제한하며, 모든 ECharts 차트는 **동일 단위·동일 스케일** 지표만 비교합니다. 3D 단면도나 차트와 겹치는 `.arch-stack`/`.arch-compare` 중복 생성을 금지합니다.
 - HW 3D 단면 일러스트([main.py](main.py) `generate_hw_3d_illustration`)는 단순 장식용 무라벨 그림이 아니라, **핵심 부품 명칭·기사 수치·리더선이 포함된 Annotated 3D 구조도**로 생성해 중복되는 `.arch-stack` 적층 도식과 단순 층별 설명 본문을 대체합니다.
+- HTML 검증기([main.py](main.py) `validate_articles_content`)는 내부 편집/감사 문구 노출(`RE_EDITORIAL_LEAK`)과 `.spec-drawer`/`figcaption` 외부의 95단어 초과 장문 통문단을 차단합니다.
 - 영문 브리핑 본문(`data/*.txt`, `index.html`)에는 인라인 LaTeX(`$...$`)를 쓰지 않고 평문/유니코드/백틱 표기(`R_DS(on)`, `I²R`, `L·di/dt`)를 유지합니다.
-- 변경 후에는 [test_pipeline.py](test_pipeline.py) 스모크 테스트로 필수 문자열, 아카이브 중복 필터 파서, HTML 검증기, 트랙 배지(`.track-ai`, `.track-eco`, `.track-hw`, `.track-edge`, `.track-pmic`) 정합성을 확인합니다.
+- 변경 후에는 [test_pipeline.py](test_pipeline.py) 스모크 테스트로 필수 문자열, 아카이브 중복 필터 파서, HTML 검증기, 트랙 배지(`.track-ai`, `.track-eco`, `.track-hw`, `.track-edge`, `.track-pmic`) 및 `.spec-drawer` 정합성을 확인합니다.
