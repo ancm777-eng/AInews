@@ -1,390 +1,374 @@
 # Strategic AI Technology & Ecosystem Daily Briefing
-
-**Edition Date:** December 31, 2026 (08:55 KST / December 30, 2026, 23:55 UTC)  
-**Allocation:** 2:2 Split (2 AI / AX Ecosystem : 2 Impact-First Circuit & System-Level HW)
+**Edition:** January 1, 2027 (KST) / December 31, 2026 (UTC)  
+**Allocation:** 2 AX/AI Software : 2 Tier-1 Circuit & System Hardware (High-Speed Optical Interconnect + Client Memory PMIC)
 
 ---
 
-## 1. Alibaba Launches Qwen-Image-3.5 With Multi-Turn Editing and Native Transparency
+## 1. Agnes AI Releases Open-Weight Agnes 3.1 Flash and Pro With Host-RAM Lookup Tables
 
-**Source:** Alibaba Qwen Team / Alibaba Cloud Model Studio / Arena / Artificial Analysis  
-**Event Date:** 2026-12-30  
-**Source Date:** 2026-12-30  
-**Status:** Official announcement  
-**Primary URL:** https://qwen.ai/blog?id=qwen-image-3.5  
+Source: Agnes AI / Hugging Face  
+Event Date: 2026-12-31  
+Source Date: 2026-12-31  
+Status: Official announcement  
+Primary URL: https://huggingface.co/Agnes-AI/Agnes-3.1-Flash
 
-### [Overview]
+[Overview]
 
-AI image editors often distort faces, logos, and text when users chain multiple changes together. On December 30, Alibaba launched a unified generation and editing model designed to reduce that drift. It accepts up to ten reference images and outputs native four-channel RGBA files with built-in transparency.
+Running large AI coding agents locally usually requires expensive, memory-heavy server GPUs. Keeping memorized reference patterns inside fast GPU memory leaves less room for long engineering files. On December 31, 2026, Agnes AI released open weights for two multimodal models that split memory between CPU and GPU. Both models keep memory-heavy lookup tables in CPU RAM, so the GPU focuses on active math.
 
-Alibaba claims the model preserves untouched regions across more than 100 editing rounds, though independent drift tests remain absent. Base 1K text-to-image pricing drops 60% to $0.012 per image, but multi-reference 2K jobs cost about 23% more. In blind leaderboard snapshots, its single-image editing score sits near Google and OpenAI rivals at lower list prices.
+The smaller Flash model ships under an Apache 2.0 license with a configured limit of one million tokens. Quantized Flash weights fit on a single 24 GB to 32 GB GPU paired with system RAM. Its vendor-reported coding score hits 73.45%, while the larger Pro model claims 79.6% under a custom license. One Day-0 test warned that Flash's high default reasoning setting caused truncation before builds finished.
 
-### [Everyday Analogy]
+[Everyday Analogy]
 
-A careless editor repaints the whole room every time you move one chair, smudging the walls. This model works more like clean tracing paper, letting you adjust one area while protecting untouched details.
+Picture a hardware engineer working at a small desk. They keep active tools on the bench while storing thick reference catalogs on a nearby shelf.
 
-### [Strategic Impact]
+[Strategic Impact]
 
-**Technology & Ecosystem:**  
-Qwen-Image-3.5 merges Alibaba's hosted text-rendering model with its earlier multi-reference editing line. Design teams can chain local edits, combine ten reference shots, and export transparent cutouts inside one API. Alibaba withheld open weights this time, so local ComfyUI pipelines still rely on older open releases.
+Technology & Ecosystem:
+Moving lookup tables into CPU RAM shifts local AI bottlenecks toward balanced CPU-to-GPU memory bandwidth. Linear-attention layers also reduce context-memory growth compared with full attention across long inputs. Sparse-attention layers still cache key-value data within their query budget, so total memory still grows with context.
 
-**AX & Engineering Workflow Takeaway:**  
-Hardware teams can script product slide decks, UI icons, and multilingual packaging drafts through simple API calls. Engineers should enable the region-preserving mode during layout edits, then run one final pass for transparency. Always verify technical diagrams, dimensions, and labels against original source files before publishing engineering documents.
+AX & Engineering Workflow Takeaway:
+Hardware engineers can test Flash locally under Apache 2.0 to summarize scripting outputs and debug logs. Local execution does not automatically guarantee data secrecy. Verify outbound network settings and tool permissions first, and start with non-confidential SPICE logs. In the cited Day-0 test, lowering reasoning effort reduced runaway token usage and improved build completion.
 
-**Business & Market:**  
-Alibaba Cloud undercuts Google Cloud, OpenAI, and Adobe Firefly on simple text-to-image tasks for e-commerce catalogs. However, agencies sending three or more reference images per request must budget for separate per-input charges. Actual total cost depends heavily on reference count and output resolution.
+Business & Market:
+Agnes AI undercuts many hosted coding APIs with trial access and low per-token pricing on Flash. Its permissive Apache 2.0 license invites rapid community quantization and local tool integration. By contrast, Pro targets larger server setups and carries a custom license that limits commercial self-hosting.
 
-**Infrastructure & Hardware:**  
-Multi-round editing multiplies cloud inference calls for every finished image instead of relying on one prompt. Sustained chained workflows push media-serving infrastructure toward lower per-image latency and lower serving cost per turn.
+Infrastructure & Hardware:
+Splitting weights between fast GPU memory and cheaper system DRAM mirrors data-center memory disaggregation. Single-GPU workstations with 32 GB to 64 GB of CPU RAM can host larger multimodal models than before. However, configured million-token limits still demand extra memory beyond the quantized model weights.
 
-### [Background Stats]
+[Technical Deep Dive]
 
-- **stat:** 4th of 68 models on Arena Single-Image Editing (Elo 1,481 ± 12 snapshot)
-- **context:** Point estimate matches OpenAI's GPT-Image-2.6 Sunburst Medium (1,481) and sits slightly above Google's Gemini Nano Banana 3 (1,470), within overlapping error margins; GPT-Image-2.5 Sunburst leads at 1,517.
-- **source:** Arena AI / Kingy AI / EvoLink, December 29–30, 2026
+Key specifications:
 
-### [Technical Deep Dive]
+- Architecture: Multimodal sparse MoE — a network activating only selected sub-blocks per token
+- Agnes 3.1 Flash (`Agnes-AI/Agnes-3.1-Flash`): ~42B LM parameters (~4.4B active/token); 48 decoder layers; 256 routed experts (top-8 plus 1 shared) *(low active compute keeps token decoding fast)*
+- Flash auxiliary modules: 20B per-layer n-gram table (`PLE`, stored in host RAM); 0.9B Multi-Token Prediction (`MTP`, drafts extra tokens ahead) head; 0.45B vision encoder
+- Flash configured context & weight payload: `1,048,576` tokens configured limit *(not yet measured on a 24–32 GB GPU)*; 127.2 GB BF16 payload (37 shards)
+- Flash quantized footprint: `Q4_K_M` GGUF fits on 24–32 GB GPU VRAM plus ~10.5–11.3 GB CPU RAM *(context-cache RAM scales separately with prompt length)*
+- Flash attention stack: 3 Gated DeltaNet linear layers plus 1 Sparse Attention layer per 4-layer block *(linear layers reduce memory growth; sparse layers manage query cache)*
+- Flash pricing & license: Apache 2.0; free trial API, then `$0.05` input and `$0.20` output per 1M tokens *(vendor-listed)*
+- Agnes 3.1 Pro (`Agnes-AI/Agnes-3.1-Pro`): ~147B LM (~8.3B active/token); 56 looped-depth layers; 512 routed experts (top-10 plus 1 shared); 51B host-RAM n-gram table (20M entries); 0.45B vision encoder (~198B total)
+- Pro attention & context: 3:1 hybrid linear and sparse attention (2,048-token budget per query); stated limit `1,000,000` tokens (`YaRN` 4× over `262,144` base equals `1,048,576` theoretical tokens); 396 GB BF16 payload (139 shards); custom non-Apache license
+- Local serving (one Day-0 32 GB GPU test): `llama.cpp` SYCL reached 60.5 tok/s (`C=1`) and 125.2 tok/s (`C=4`), while Vulkan ran at 11.8 tok/s
+- Vendor-reported benchmarks (`DeepSWE 1.1` / `Terminal-Bench 4.1` / `GPQA-Diamond`): Flash `73.45%` / `27.87%` / `85.86%`; Pro `79.6%` / `50.8%` / `94.42%`
+- Source: https://huggingface.co/Agnes-AI/Agnes-3.1-Flash
 
-**Key specifications:**
-- **Model ID & Access:** `qwen-image-3.5` (closed-weight, proprietary) via Alibaba Cloud Model Studio and QwenCloud
-- **Resolutions & Aspect Ratios:** 1K and 2K output (up to `2048×2048`), 8 ratios from `1:1` to `21:9`
-- **Reference Capacity:** Up to 10 simultaneous input images per request *(fuses people, products, backgrounds, and styles)*
-- **Alpha Channel Output:** Native 4-channel RGBA via `force_rgba` or `background: "transparent"` *(skips external cutout tools)*
-- **Consistency Mode:** `consistent_edit` ships **off by default** and supports region selection, masking, and brush annotations
-- **API Pricing (International):** `$0.008` per input image, `$0.012` per 1K output, `$0.024` per 2K output *(100-round estimate assumes 1 input and 1 output per round: ~$2.00 at 1K, ~$3.20 at 2K)*
-- **Rate Limit:** 60 requests per minute; prompt limit 10,000 characters
-- **Independent Leaderboard Snapshots (Dec 29–30):**
-  - Artificial Analysis AA-Image-Editing v2.1: `#5`, Elo `1,197` (95% CI `1,185–1,209`, 6,016 votes)
-  - Arena Single-Image Edit: `#4` of 68, Elo `1,481 ± 12` (reported ~$0.01 per battle evaluation)
-  - Arena Multi-Image Edit: `#4`, Elo `1,476`
-  - Arena Text-to-Image: `#8` of 91, Elo `1,338 ± 16` (3,003 votes)
+Comparison against cited baseline model:
 
-**Comparison with previous generation:**
-- `1,000` square 1K text-to-image shots (no references): `$30` (`Qwen-Image-3.0`) → `$12` (`Qwen-Image-3.5`), **−60%**
-- `1,000` 2K shots with 3 reference images each: `$39` (`Qwen-Image-3.0`) → `$48` (`Qwen-Image-3.5`), **+23%** due to per-input billing
-- Artificial Analysis Image Editing score vs. `Qwen-Image-3.0`: **+126 Elo** point estimate gain
-- Weights & local access: Open (`Qwen-Image-2.1`, 7B) → Closed, hosted-only (`Qwen-Image-3.5`)
+- Model-card baseline comparison (`Qwen4-35B-A3B` → Flash, vendor-reported): `DeepSWE 1.1` `61.8%` → `73.45%` (+11.65 percentage points); `HLE-Diamond` `11.1%` → `23.80%` (+12.7 percentage points)
+- Day-0 15-test coding check (one 32 GB card): `Muse 30B` `15/15` in 41.4 s; Flash `0/15` truncated (16K cap, default `xhigh`), `10/15` in 8.1 min (default `xhigh`), and `13/15` in 5.2 min (`low` effort)
 
-**Deployment status:** Commercial production (cloud API)
+Deployment status:
 
-### [STRUCTURED DATA]
+deployment (open weights published on Hugging Face; API rollout and community GGUF builds active)
+
+[STRUCTURED DATA]
 
 [Comparison Matrix Data]
-- Criterion | Qwen-Image-3.5 | Gemini Nano Banana 3 | GPT-Image-2.6 Sunburst (Med)
-- Weights / Access | Closed, cloud API | Closed, cloud API | Closed, cloud API
-- Arena Single-Image Edit (Rank / Elo) | #4 / 1,481 | 1,470 | 1,481
-- Arena Multi-Image Edit (Rank / Elo) | #4 / 1,476 | 1,490 | 1,493
-- Arena Text-to-Image (Rank / Elo) | #8 / 1,338 | #9 / 1,338 | #2 / 1,416
-- Native Reference Cap | Up to 10 images | Multiple (cap undisclosed) | N/A
-- 1K API Output Price (No Reference) | $0.012 | Higher (~2×+ in API tests) | N/A
-- Arena Median Battle Cost | ~$0.01 (vendor/arena estimate) | N/A | ~$0.05
 
-### [CRITICAL VIEW]
+- Criterion | Agnes 3.1 Flash | Agnes 3.1 Pro
+- License | Apache 2.0 | Custom non-Apache license
+- Active / LM Total Params | ~4.4B / ~42B | ~8.3B / ~147B
+- Host-RAM N-Gram Table | 20B (~10.5–11.3 GB quantized) | 51B (20M bigram/trigram entries)
+- BF16 Payload | 127.2 GB (37 shards) | 396 GB (139 shards)
+- Stated Context Limit | 1,048,576 tokens (configured) | 1,000,000 tokens (stated; 4× YaRN base)
+- DeepSWE 1.1 (vendor-reported) | 73.45% | 79.6%
+- GPQA-Diamond (vendor-reported) | 85.86% | 94.42%
 
-- **Unverified 100-edit claim:** Alibaba showcased dramatic multi-turn demos, yet published no quantitative pixel-drift or error-rate benchmarks.
-- **API workflow friction:** Users cannot turn on `consistent_edit: true` and `background: "transparent"` in one call, forcing an extra final pass.
-- **Closed weights & mixed pricing:** Teams requiring on-premises privacy remain locked out, and multi-reference workflows can erase the headline 60% discount.
+[CRITICAL VIEW]
 
-### [ITEM METADATA]
+- **Unverified long-context hardware fit:** Quantized weight footprints fit on a 24–32 GB card, yet million-token prompts add substantial cache memory. Independent tests have not measured full million-token operation on a single consumer GPU.
+- **Overthinking and custom loaders:** Flash trailed `Muse 30B` in a single Day-0 15-test coding check, truncating under default high reasoning. Both models also require custom runtime code rather than stock Transformers loaders.
+- **License and benchmark limits:** Pro uses a restrictive custom license, unlike Apache-licensed Flash. Headline benchmark gains remain vendor-reported and lack independent leaderboard confirmation.
 
-event_date: 2026-12-30  
+[ITEM METADATA]
+
+event_date: 2026-12-31  
 event_within_24h_window: true  
 event_within_7d_window: true  
 event_within_14d_paper_window: false  
-software_or_hardware_focus: SW  
-paradigm_shift_category: Generative-Media  
+software_or_hardware_focus: BOTH  
+paradigm_shift_category: Model  
 slot_category: 1-5  
 structured_data_type: comparison-matrix  
-ongoing_story_exception: false  
+ongoing_story_exception: false
 
 ---
 
-## 2. ByteDance Publishes Overdue MCP Server Patch to npm After Critical Exploit Reports
+## 2. Alibaba Opens Qwen-Audio-4 International APIs With Full-Duplex Voice and Task Delegation
 
-**Source:** npm Registry / BleepingComputer / The New Stack / SecurityWeek / Pluto Security  
-**Event Date:** 2026-12-30  
-**Source Date:** 2026-12-30  
-**Status:** News report / Security advisory  
-**Primary URL:** https://www.bleepingcomputer.com/news/security/hackers-exploit-critical-rce-flaw-in-bytedance-ai-agent/  
+Source: Alibaba Cloud Model Studio / Unite.AI / OrcaRouter  
+Event Date: 2026-12-31 *(Singapore international API docs live; initial Beijing release 2026-12-30)*  
+Source Date: 2026-12-31  
+Status: Official announcement  
+Primary URL: https://www.alibabacloud.com/help/en/model-studio/model-pricing
 
-### [Overview]
+[Overview]
 
-Many desktop AI agents rely on Model Context Protocol (MCP) helper servers to access local files and terminal commands. A critical flaw in ByteDance's standalone npm MCP packages exposed those HTTP ports beyond localhost without authentication. News and security reports noted active exploitation in late December, enabling remote command execution on affected machines.
+Older voice assistants feel stiff because they wait for silence, transcribe audio, think, and reply in turn. That turn-taking delay breaks natural speech whenever users want to interrupt or update a running task. On December 31, 2026, Alibaba opened international Singapore API access to its three-model speech suite, following Beijing's December 30 launch. The live model listens and speaks at the same time. It passes slow tasks to a background reasoning model while keeping the call open. Users can also add details or cancel running tasks aloud mid-conversation.
 
-ByteDance merged a GitHub code fix in July, yet left npm packages unpatched for roughly six months. On December 30 at 15:16 UTC, a maintainer finally shipped updated npm packages that restore default local-only binding. However, the patched servers still lack login checks and origin filters, leaving a separate browser-based risk open.
+On independent boards, the live model ranks first on a voice-agent benchmark at 89.6%, though it sits fifth on an overall speech index. The speech-generation model leads English cloned voices by roughly 60 Elo points, yet ranks third in Mandarin. Active live billing runs under four cents per minute, with half-price standby during idle gaps. Delegated backend model tokens are billed separately from voice time.
 
-### [Everyday Analogy]
+[Everyday Analogy]
 
-The manual promised a lock that opened only from inside your own apartment. Instead, the software left the door propped open to the hallway so others could reach inside.
+Older voice bots act like walkie-talkies where only one person talks at a time. Full-duplex voice works like a phone call with an assistant who keeps talking while a helper checks your request.
 
-### [Strategic Impact]
+[Strategic Impact]
 
-**Technology & Ecosystem:**  
-This incident reveals a packaging gap across the fast-growing MCP ecosystem. Teams often install standalone npm helper packages separately from their parent desktop app. Archiving a parent GitHub repo does not guarantee every downstream package receives timely fixes, pushing ecosystems toward stricter default auth and binding.
+Technology & Ecosystem:
+Splitting foreground speech from background reasoning gives developers a clean blueprint for real-time voice agents. Foreground audio stays responsive while slow queries, database checks, or scripts execute asynchronously behind the scenes. Reports also note partial post-training on Alibaba's in-house accelerator chip, trimming reliance on foreign GPUs.
 
-**AX & Engineering Workflow Takeaway:**  
-Follow four steps on lab and EDA workstations: check installed versions and active bind settings first, then apply the Dec 30 patch. Switch to local `stdio` mode—letting local programs communicate directly without opening a network port—wherever supported. If HTTP mode is required, place strict access controls and authentication in front of the endpoint.
+AX & Engineering Workflow Takeaway:
+Lab teams can pair the streaming transcription model with shared slide terms to capture multi-speaker debug reviews. Hands-free bench assistants can handle read-only instrument queries aloud via client delegation. For any write command that changes equipment settings, add a mandatory voice confirmation step before execution. Set explicit idle timeouts too, because muting a microphone alone will not start standby billing.
 
-**Business & Market:**  
-The six-month delay between a GitHub commit and an npm release erodes developer trust in ByteDance's open-source tooling. Enterprise agent sandboxes and authenticated MCP gateways gain immediate demand from corporate IT and hardware security teams.
+Business & Market:
+Alibaba targets real-time voice APIs from OpenAI and ByteDance using lower active rates and a standby tier. Its English voice-cloning lead helps attract global support, dubbing, and virtual-agent platforms. However, unlike open-weight Qwen releases, this entire speech suite ships strictly as paid hosted APIs.
 
-**Infrastructure & Hardware:**  
-Engineering laptops often hold SSH keys, EDA tool licenses, and cloud build tokens alongside local AI agents. Exposed helper ports create lateral-movement risk across shared lab and office networks behind standard firewalls.
+Infrastructure & Hardware:
+Always-open WebSocket audio links consume server capacity even during silent pauses. A half-price standby tier prices idle connections separately from active speech generation. Completing part of post-training on Alibaba's proprietary chip also reflects growing software support outside NVIDIA stacks.
 
-### [Background Stats]
+[Technical Deep Dive]
 
-- **stat:** 24,202 npm downloads (11,481 command server + 12,721 filesystem server) from August 27 to December 26, 2026
-- **context:** Reflects raw package download volume after the public CVE notice; downloads do not equal vulnerable installations, unique builds, or confirmed breaches.
-- **source:** Pluto Security / The New Stack / The Hacker News, December 29–30, 2026
+Key specifications:
 
-### [Technical Deep Dive]
+- Hosted model trio (closed weights): `qwen-audio-4-live` (full-duplex speech-to-speech), `qwen-audio-4-asr` (153-language recognition), and `qwen-audio-4-tts` (138-language, 24-dialect synthesis and cloning)
+- Transport & audio format (`Live`): WebSocket (`wss://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/live`); 16 kHz, 16-bit mono PCM uplink (20 ms frames); 24 kHz downlink
+- Delegation modes (`Live`): `none` (foreground only), `client` (app executes workflow and returns speech), and `responses` (Model Studio calls backend LLM)
+- Singapore API pricing: `Live` costs `$0.00065/active s` (`$0.039/min`) and `$0.000325/standby s` (`$0.0195/min`) *(delegated backend LLM tokens billed separately)*
+- Secondary pricing: `ASR` costs `$0.00003/s`; `TTS` costs `$0.20/10,000 chars`
+- Standby trigger rule: Requires explicit `idle_timeout_s`; muting a microphone or pausing audio alone keeps full active billing
+- Independent benchmarks (Artificial Analysis): `Live` ranks #5 on Speech-to-Speech Index (`88.9`) and #1 on `τ-Voice 2.0` (`89.6%`); `TTS` ranks #1 English cloned voices (~60 Elo lead) and #3 Mandarin
+- Reported training chip: Partial post-training executed on Alibaba T-Head `Zhenwu 810` processor
+- Source: https://www.alibabacloud.com/help/en/model-studio/model-pricing
 
-**Key specifications:**
-- **Vulnerability ID & Score:** `CVE-2026-81735` (CWE-306, missing authentication), **CVSS 10.0** (maximum severity score)
-- **Exploitation Evidence:** News and security reports (including BleepingComputer) cited active exploitation attempts in late December
-- **Root Cause:** `mcp-http-server` changed its default bind address from `127.0.0.1` to `::` (IPv6 wildcard; IPv4 exposure depends on OS settings) in `v1.2.0` on June 24, 2025
-- **Affected Packages (Prior to Dec 30):**
-  - `mcp-http-server` `1.2.0` – `1.2.4`
-  - `@agent-infra/mcp-server-commands` `1.2.0` – `1.2.29` (exposes `run_command` / `run_script`)
-  - `@agent-infra/mcp-server-filesystem` `1.2.0` – `1.2.29` (file read/write)
-- **Dec 30 Patched Releases (npm Registry):**
-  - `mcp-http-server` `1.2.5` (published 15:16:29 UTC / Dec 31, 00:16:29 KST) — restores default `127.0.0.1`
-  - Four `@agent-infra/*` MCP packages updated to `1.2.30` (15:26–15:32 UTC) by maintainer `ycjcl868`
-- **Repository vs. Package Status:** `bytedance/UI-TARS-desktop` (~39,600 GitHub stars) was archived read-only on November 9, 2026; standalone npm packages still received the Dec 30 patch
-- **Residual Advisory:** `GHSA-h392-jwjc-v348` (**CVSS 9.6**), DNS rebinding (tricking a browser into querying localhost) — remains unmitigated in `1.2.5`
+Comparison with previous generation:
 
-**Comparison with previous generation:**
-- Default HTTP bind address: `::` wildcard (`v1.2.4`) → `127.0.0.1` loopback (`v1.2.5`)
-- Auth & `Host`/`Origin` header checks: Absent (`v1.2.4`) → **Still absent** (`v1.2.5` / `1.2.30`)
-- Gap between July GitHub merge and npm release: **~6 months** (July 1 → December 30, 2026)
+- Active voice price (`qwen-audio-3.1-live` → `qwen-audio-4-live`, Singapore): `$0.000710/s` → `$0.00065/s` (−8.5%, plus new 50%-off standby tier; backend LLM billed separately)
+- Artificial Analysis Speech-to-Speech Index: `84.7` → `88.9` (+4.2 points)
 
-**Deployment status:** Patched packages live on npm (deprecation warnings removed); exploitation reported in the wild since late December.
+Deployment status:
 
-### [CRITICAL VIEW]
+deployment (commercial API active in Beijing since Dec 30 and Singapore regional docs live Dec 31)
 
-- **Partial mitigation only:** Restoring `127.0.0.1` limits default network exposure, yet adds no authentication or protection against DNS rebinding attacks.
-- **Advisory version lag:** Older alerts published on December 29–30 still state no npm fix exists, creating confusion during incident response.
-- **Long-term maintenance uncertainty:** With the parent GitHub repo archived, engineering teams should evaluate actively maintained MCP alternatives for 2027.
+[CRITICAL VIEW]
 
-### [ITEM METADATA]
+- **Closed APIs and billing nuance:** None of the three models offers downloadable weights. Delegated backend reasoning costs extra, and omitting `idle_timeout_s` leaves sessions on full active rates.
+- **Uneven benchmark leads:** Top voice-agent ranking applies to `τ-Voice 2.0`, not the overall Speech-to-Speech Index (#5). Likewise, the ~60 Elo TTS lead covers English cloned voices, while preset English voices tie the prior model.
+- **Regional hosting limits:** International traffic runs through regional cloud endpoints such as Singapore and Beijing. Regulated enterprise teams must review data-residency rules before deploying production voice workflows.
 
-event_date: 2026-12-30  
+[ITEM METADATA]
+
+event_date: 2026-12-31  
 event_within_24h_window: true  
 event_within_7d_window: true  
 event_within_14d_paper_window: false  
-software_or_hardware_focus: SW  
-paradigm_shift_category: Security  
+software_or_hardware_focus: BOTH  
+paradigm_shift_category: Ecosystem  
 slot_category: 1-5  
 structured_data_type: none  
 ongoing_story_exception: true  
-original_event_date: 2026-08-27  
+original_event_date: 2026-12-30
 
 ---
 
-## 3. Broadcom and Frore Systems Co-Develop Custom 3D Coldplates for High-Power AI XPUs
+## 3. 1.6T Optical Transceiver Prices Jump 25–30% Amid 3nm/5nm PAM4 DSP Shortages
 
-**Source:** Frore Systems / PR Newswire / Tom's Hardware  
-**Event Date:** 2026-12-28  
-**Source Date:** 2026-12-30  
-**Status:** Official announcement  
-**Primary URL:** https://www.prnewswire.com/news-releases/frore-systems-collaborates-with-broadcom-to-deliver-liquidjet-to-cool-next-generation-3-5d-ai-xpus-302975480.html  
+Source: IEEE ComSoc Technology Blog  
+Event Date: 2026-12-29  
+Source Date: 2026-12-29  
+Status: News report  
+Primary URL: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGA0VN-AajBujib6xgJNGycYBuwVlh3nuHyIEbne0WsJNHwe3yBGwkq1P3NPduRTZRsoYyLvogUwD6M4fnsiLXDjyJN1rl4PXqDZSUZGYjfTe8RtnNKYe8kP2rnfo_Akt7K-8kZarhEthKA2fWtYyrJJLskUIOxtf_eFZ0g_v6icn9gpGQuC_mfCh2aqvQxKiXFIFcYalafwAQP8stUu6_HPIkymRjZhg==
 
-### [Overview]
+[Overview]
 
-Next-generation stacked AI accelerators draw over 3,000 W inside a single package, creating uneven heat zones across compute and memory dies. Local hotspots can force throttling well before the package average hits thermal limits. On December 28, Frore Systems announced a collaboration with Broadcom to co-develop custom 3D jet-cooling coldplates tailored to each chip's heat map.
+Longer board traces weaken high-frequency signals as data centers double links from 800G to 1.6T. Standard optical modules include a digital signal processor to clean up electrical distortion and recover timing. Separate laser chips convert those clean electrical bits into light for optical fiber. On December 29, 2026, IEEE ComSoc highlighted tight supply of those 3nm and 5nm processor chips plus high-speed lasers.
 
-The target platform pairs compute hotspots above 400 W/cm² with memory heat above 100 W/cm² and cites 0.0079 °C/W coldplate thermal resistance. Frore claims its general cooling technology can raise AI tokens per watt by up to 25%, though results on Broadcom silicon remain undisclosed. Key metrics such as coolant flow rate, pressure drop, and junction temperatures are not yet public.
+Spot prices rose 25% to 30% on 1.6T modules and 10% on 800G parts. Delivery lead times passed 40 weeks, pushing new December orders into Q4 2027 or later. Existing order backlogs also threaten first-half 2027 AI cluster builds. Removing the module's signal-cleaning chip cuts reported module power, yet forces the switch and PCB to deliver cleaner signals.
 
-### [Everyday Analogy]
+[Everyday Analogy]
 
-Rather than washing an entire garden evenly with one fixed sprinkler bar, this design works like custom spray nozzles aimed more directly at the zones that build up the heaviest heat.
+A standard optical plug works like putting a tiny noise-canceling chip inside every cable end. When those chips run short and run hot, engineers remove them and ask the main switch and board to keep signals cleaner.
 
-### [Strategic Impact]
+[Strategic Impact]
 
-**Technology & Ecosystem:**  
-Chip thermal hardware is shifting from generic off-the-shelf plates to custom parts mapped directly to silicon power layouts. That trend links ASIC architects, advanced packaging lines, and precision coldplate vendors earlier in system design. Custom cooling joins the power-delivery network (PDN, the copper paths feeding current where resistance causes `V = I·R` voltage drop) as a co-design variable.
+Technology & Ecosystem:
+IEEE ratified the 1.6T Ethernet standard this month, yet two U.S. chipmakers dominate optical DSP supply. Leading-edge foundry capacity requires booking nine months ahead, extending scarcity deep into 2027. Cloud operators are testing both linear pluggable optics and co-packaged optics to diversify around DSP limits.
 
-**AX & Engineering Workflow Takeaway:**  
-Package and board engineers should stop relying on one average chip-power figure during early thermal screening. Pair 2D electrical IR-drop maps with coldplate fluid simulations early in floorplanning to catch hotspot bottlenecks. Lower hotspot temperatures also curb leakage current, giving voltage-droop budgets modest extra headroom.
+AX & Engineering Workflow Takeaway:
+Board and SI/PI engineers working on 1.6T switches should stop assuming a module DSP will rescue lossy PCB traces. Designs targeting linear modules must tighten insertion loss, BGA launch vias, and connector crosstalk margins early. Run link-budget sweeps covering both retimed and linear module profiles before locking laminate grades.
 
-**Business & Market:**  
-Broadcom adds a custom chip-matched thermal option to support its multi-kilowatt custom XPU roadmaps. Frore wins a visible hyperscale co-development partner, though production volumes, customer names, and pricing remain undisclosed. Broadcom is keeping multiple cooling suppliers rather than awarding an exclusive contract.
+Business & Market:
+TrendForce estimates cited in the report place Marvell at 60% to 70% DSP share and Broadcom at 20% to 30%. That duopoly keeps pricing firm for DSP and laser vendors while squeezing cloud networking budgets. Short intra-rack runs favor linear modules and active copper cables when host boards pass tight signal checks.
 
-**Infrastructure & Hardware:**  
-Illustrative rack math puts 72 chips at 3,000 W each at 216 kW for accelerators alone, excluding hosts and switches. At high power levels, moving to 800 V DC rack buses is one option to lower current and reduce `I²R` copper heat. However, this coldplate announcement does not commit Broadcom to any specific rack voltage standard.
+Infrastructure & Hardware:
+Example retimed 1.6T modules draw 20 W to 23 W each, taxing switch faceplate cooling. Example short-reach linear designs cut module draw near 10 W by shifting most equalization onto the host switch SerDes — high-speed serial transceiver. In rack networks, pluggables favor easy field swaps, while co-packaged optics shorten electrical traces at the cost of harder servicing.
 
-### [Background Stats]
+[Technical Deep Dive]
 
-- **stat:** 216 kW across 72 accelerators (illustrative 3,000 W × 72 calculation)
-- **context:** Shows why chip power growth pressures rack cooling and power delivery; excludes host CPUs, switches, conversion loss, and does not represent a confirmed Broadcom rack spec.
-- **source:** Editorial arithmetic from Broadcom `3.5D XDSiP` target package power disclosure, December 30, 2026
+Key specifications:
 
-### [Technical Deep Dive]
+- Reported spot price jumps (Dec 29, 2026): `+10%` on 800G modules; `+25%` to `+30%` on 1.6T modules
+- New-order lead time: `>40 weeks` *(40 weeks from Dec 29, 2026 lands on Oct 5, 2027, pushing new orders into Q4 2027)*
+- `IEEE Std 802.3dj-2026` lane signaling: 8 × 200G PAM4 — four-level pulse signaling carrying 2 bits per symbol
+- Symbol rate by reach: `~53.125 GBd` (800G baseline) → `106.25 GBd` (1.6T typical); up to `113.4375 GBd` for 2 km single-mode links with extended error correction
+- Retimed DSP equalization & FEC: `FFE` (feed-forward equalization), `DFE` (decision-feedback equalization), `CDR` (clock-and-data recovery), plus inner `Hamming(128,120)` and outer `RS(544,514)` FEC (error-correction coding) on applicable 200G/lane PHYs
+- DSP market-share estimates (TrendForce cited): Marvell `60–70%` (`3nm Ara` 1.6T DSP); Broadcom `20–30%` (`3nm Sian3` and `5nm Sian2M` DSPs); 9+ month TSMC wafer reservation cycle
+- Optical-side constraint: 200G/lane Indium Phosphide (`InP`) EML (electro-absorption modulated laser) capacity *(converts electrical signals to light; does not equalize PCB distortion)*
+- Example module power: Retimed 1.6T OSFP `20–23 W` *(some earlier builds ~25 W)* vs. short-reach LPO `~10 W` *(some LPO variants ~16 W; exact watts depend on reach and host profile)*
+- LPO design boundary: Removes the **retiming DSP** from the module; retains analog linear driver and `TIA` (transimpedance amplifier) stages inside the pluggable
+- Signal path: Switch ASIC (`102.4T / 51.2T`) → ultra-low-loss PCB trace and BGA launch → `OSFP`/`QSFP-DD` connector → `PAM4 DSP` (omitted in LPO) → linear `TIA`/laser driver → `200G/lane` laser → fiber
+- Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGA0VN-AajBujib6xgJNGycYBuwVlh3nuHyIEbne0WsJNHwe3yBGwkq1P3NPduRTZRsoYyLvogUwD6M4fnsiLXDjyJN1rl4PXqDZSUZGYjfTe8RtnNKYe8kP2rnfo_Akt7K-8kZarhEthKA2fWtYyrJJLskUIOxtf_eFZ0g_v6icn9gpGQuC_mfCh2aqvQxKiXFIFcYalafwAQP8stUu6_HPIkymRjZhg==
 
-**Key specifications (announcement targets unless noted):**
-- **Target Accelerator Package:** Broadcom `3.5D XDSiP` (eXtreme Dimension System-in-Package)
-- **Package Integration:** TSMC `2.5D CoWoS-L` base interposer plus face-to-face (`F2F`) hybrid copper bonding
-- **Silicon & Memory Footprint:** Up to `6,000 mm²` stacked silicon and `12` HBM stacks (high-bandwidth memory cubes)
-- **Target Package Power:** `>3,000 W` per accelerator
-- **Target Heat Flux:** `>400 W/cm²` on compute hotspots; `>100 W/cm²` on HBM stacks *(heat power concentrated per square centimeter)*
-- **Coldplate Thermal Resistance (`R_th`):** `0.0079 °C/W` (referenced to max coldplate temperature; measurement vs. modeled basis, flow rate, and inlet temperature undisclosed)
-- **Arithmetic Note:** `3,000 W × 0.0079 °C/W = 23.7 °C` *(does not equal silicon junction temperature or full coldplate face-to-face drop without exact reference points, TIM, and inlet data)*
-- **Coldplate Architecture:** `LiquidJet` 3D multi-stage direct-to-chip jets etched on metal wafers via photolithography
-- **Vendor Efficiency Claim:** Up to `25%` higher AI Tokens/Watt *(general LiquidJet line claim, not measured on Broadcom silicon)*
+Comparison with previous generation:
 
-**Comparison with previous generation:**
-- Coldplate flow layout: Uniform microchannel designs → Heat-map-matched 3D multi-stage jet arrays
-- Layout customization: Standard mechanical tooling → Lithography-patterned metal layers fitted into standard plate envelopes
+- Per-lane baud rate (800G → 1.6T): `~53.125 GBd` → `106.25 GBd` (`2×`, tightening PCB insertion-loss and crosstalk budgets)
+- Example module power (retimed 1.6T OSFP → short-reach LPO): `20–23 W` → `~10 W` *(case-specific comparison)*
 
-**Deployment status:** Joint development / design collaboration (CES 2027 Enterprise Tech Innovation Awards honoree; volume schedule undisclosed).
+Deployment status:
 
-### [STRUCTURED DATA]
+deployment (commercial 800G/1.6T ramp constrained by DSP and laser supply; LPO and CPO in selective early adoption)
 
-[Layer Structure Data]
-- Position | Component | Role / specification
-- Top | Custom `LiquidJet` 3D Coldplate | Etched metal wafer jets; `0.0079 °C/W` max plate `R_th` target; routes fluid toward hotspot zones
-- Upper Silicon | F2F Hybrid-Bonded Stacked Dies | Compute target `>400 W/cm²` within `6,000 mm²` stacked silicon
-- Adjacent Silicon | 12 × HBM Stacks | High-bandwidth memory cubes targeted above `100 W/cm²`
-- Base Interposer | TSMC `2.5D CoWoS-L` | Links logic dies and 12 HBM stacks horizontally inside `3.5D XDSiP`
+[STRUCTURED DATA]
 
-### [CRITICAL VIEW]
+[Comparison Matrix Data]
 
-- **Coldplate `R_th` misses junction reality:** The `0.0079 °C/W` value omits thermal interface material (TIM), die-to-lid resistance, flow rate, and coolant inlet temperature.
-- **General efficiency claim only:** Frore's 25% tokens-per-watt claim has not been independently demonstrated on Broadcom's `3.5D XDSiP` silicon.
-- **Early commercial stage:** Neither company disclosed pumping pressure drop, pricing, volume orders, or customer ship dates.
+- Criterion | Retimed 1.6T OSFP | LPO (Linear Pluggable) | CPO (Co-Packaged Optics)
+- Retiming DSP | Inside pluggable (`3nm/5nm`) | Removed from pluggable | Typically minimized; depends on architecture
+- Electrical Path & Loss | Long PCB trace; DSP regenerates eye | Long PCB trace; relies on host SerDes & PCB | Short package trace near switch die
+- Example Module / Engine Power | 20–23 W (module boundary) | ~10–16 W (short-reach module boundary) | Varies with laser placement & thermal boundary
+- Host SI / Board Margin | Higher (DSP resets margin) | Tighter (depends on host channel) | High potential (short path; package-dependent)
+- Servicing & Ecosystem | Easy swap; high DSP lead-time risk | Easy swap; tighter host-module pairing | Harder repair; tighter switch integration
 
-### [ITEM METADATA]
+[CRITICAL VIEW]
 
-event_date: 2026-12-28  
+- **LPO moves stress to the host board:** Dropping the retiming DSP relieves one shortage and cuts module watts. However, host ASICs and PCBs must absorb equalization, slowing multi-vendor plug-and-play qualification.
+- **CPO trades trace loss for servicing risk:** Moving optical engines beside the switch die shortens copper paths. Yet laser replacement becomes complex, and system power still depends on where external lasers sit.
+- **Spot vs. contract exposure:** Reported 25–30% price spikes reflect late-December spot pressure. Hyperscalers holding long-term wafer and laser contracts face softer immediate swings than late buyers.
+
+[ITEM METADATA]
+
+event_date: 2026-12-29  
 event_within_24h_window: false  
 event_within_7d_window: true  
 event_within_14d_paper_window: false  
 software_or_hardware_focus: HW  
 paradigm_shift_category: HW-Board-System  
 slot_category: 6  
-structured_data_type: layer-structure  
-ongoing_story_exception: false  
+structured_data_type: comparison-matrix  
+ongoing_story_exception: false
 
 ---
 
-## 4. Google TPU 8 Architecture Divergence Draws Analyst Focus Amid 2027 Ramp Forecasts
+## 4. Montage Technology Starts Mass Production of Client DDR5 and LP5-CAMM2 Memory PMICs With COT Control
 
-**Source:** Reuters / JPMorgan / UBS / Tom's Hardware / TrendForce  
-**Event Date:** 2026-12-29  
-**Source Date:** 2026-12-30  
-**Status:** News report  
-**Primary URL:** https://www.reuters.com/world/nvidias-grip-ai-market-loosens-huangs-troubles-persist-2026-12-29/  
+Source: Montage Technology Official Announcement & Product Briefs (`PB0067` / `PB0068`)  
+Event Date: 2026-12-30 *(mass-production launch; product briefs published 2026-12-31)*  
+Source Date: 2026-12-31  
+Status: Official announcement  
+Primary URL: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEnnxP9y4lMxMmhnWoKClz_dfM9e7gbHilWkZwHD0V-3_jqKN5dWM5hN3CzWpBBkwPO2ZHJQ5y6At0Yd_-pby360P6LAJNNmPMwDl8SD_eU52djxvFiENySbeu8JWihzdgGjDZo6tr3JL
 
-### [Overview]
+[Overview]
 
-Analysts project Google's 2027 custom Tensor Processing Unit (TPU) output could approach NVIDIA's GPU unit volume, highlighting sharp architectural divergence. Google splits its eighth-generation TPU line into dedicated training and inference chips built around mature `HBM3e` memory and wide optical interconnects. Meanwhile, NVIDIA's upcoming Vera Rubin chips target roughly 2.6× higher memory bandwidth per chip using newer `HBM4` inside dense 72-GPU copper racks.
+Faster laptop memory feeds local AI workloads with sharper current bursts. Placing voltage regulators far away on the motherboard adds copper resistance and inductance, worsening voltage dips. On December 30, 2026, Montage Technology began mass production of two client memory power-management ICs — chips generating regulated rails directly on the module. The company published full product briefs for both parts on December 31.
 
-Separately, Reuters reported that Meta agreed to lease about 375 MW of TPU power capacity—75% of Crux AI's initial 500 MW 2027 pool. None of the companies confirmed deal terms or deployment schedules, and analyst unit forecasts do not equal delivered compute power. Combined with open-source PyTorch tooling, these hardware trade-offs underscore how hyperscalers weigh pod-scale networking against single-socket speed.
+Both chips reuse the Constant On-Time control loop found in Montage's server PMIC line. Rather than inventing on-module regulation, Montage differentiates through rail layout, current ratings, telemetry, and package size. One chip serves compact low-power compression modules with four bucks and two linear rails. The DDR5 chip integrates dual 6 A rails in a 3 × 4 mm package and adds noise-reduction features for light loads.
 
-### [Everyday Analogy]
+[Everyday Analogy]
 
-One vendor designs a heavyweight truck built for maximum cargo per vehicle, while another coordinates large fleets linked by dedicated highways. One vehicle's payload and an entire fleet's total throughput are two different metrics.
+Instead of pumping water from a distant tank down the street, each memory stick holds a mini booster pump right beside the chips. When demand jumps suddenly, the local pump reacts fast while limiting sudden pressure dips.
 
-### [Strategic Impact]
+[Strategic Impact]
 
-**Technology & Ecosystem:**  
-Google separates training (`TPU 8t`) and inference (`TPU 8i`) silicon while expanding external access through open-source `TorchTPU` for PyTorch. That move reduces software friction that historically anchored buyers inside NVIDIA's CUDA ecosystem. Custom silicon ecosystems involving Broadcom and MediaTek gain leverage alongside AMD's upcoming accelerators.
+Technology & Ecosystem:
+Montage rounds out a three-chip client memory kit alongside its clock driver and SPD hub for `LPCAMM2` and clocked DDR5 sticks. Integrated `I3C Basic` — a fast two-wire control bus for settings and telemetry — lets systems monitor per-module power and faults. Shared control architecture streamlines support across both client and server memory lines.
 
-**AX & Engineering Workflow Takeaway:**  
-System engineers should evaluate AI accelerators on full-workload metrics rather than headline chip counts or peak FLOPS alone. Compare memory bandwidth, memory capacity, optical link power, communication latency, and PyTorch porting effort side by side. Those real bottlenecks determine board design, thermal envelopes, and total serving cost per token.
+AX & Engineering Workflow Takeaway:
+Board engineers designing modular AI PC memory should plan routing space for `I3C` telemetry and local power sequencing. Constant On-Time control trims external compensation parts, saving PCB area near tight DRAM traces. During bring-up, verify load-step voltage droop, light-load audible noise, EMI emissions, and thermal headroom.
 
-**Business & Market:**  
-JPMorgan forecasts Google TPU shipments rising from 4.6 million in 2026 to 9.5 million in 2027, near NVIDIA's projected 10.3 million GPUs. UBS separately forecasts 9.0 million packaged TPUs versus 8.8 million produced GPUs. Reported Meta leasing from Crux AI—a Google- and Blackstone-backed venture—signals growing appetite for leased custom-chip power capacity without heavy upfront capex.
+Business & Market:
+Montage moves beyond server memory interfaces into high-volume notebook and desktop PMIC sockets. That puts it in closer competition with Rambus and other incumbents on client module PMICs. Separately, upcoming `LPCAMM2` laptops and mini PCs targeting `8,533 MT/s` in Q2 2027 expand the addressable socket pool, though Montage customer wins remain undisclosed.
 
-**Infrastructure & Hardware:**  
-System topologies diverge cleanly across product lines: `TPU 8t` links up to 9,600 chips using optical circuit switches (OCS, mirror-based switches steering light without converting back to electricity) and Virgo fabric. `TPU 8i` uses a distinct 1,152-chip Boardfly fabric with 384 MB on-chip SRAM. NVIDIA relies on high-bandwidth copper NVLink racks and `HBM4` to maximize per-rack density.
+Infrastructure & Hardware:
+Placing the power chip closer to memory shortens the path current travels. That cuts resistive voltage drop (`V = I·R`) and reduces inductive spikes during fast current swings (`L·di/dt`). Built-in error injection and fault protections also speed board validation and power-rail debug.
 
-### [Background Stats]
+[Technical Deep Dive]
 
-- **stat:** ASICs ~52% vs. NVIDIA GPUs ~28% of 43.86 GW in tracked 2026 planned compute agreements
-- **context:** Reflects analyst-tracked power commitments and future plans, not delivered 2026 chip revenue or active server installations.
-- **source:** JPMorgan industry tracker cited in December 30, 2026 coverage
+Key specifications:
 
-### [Technical Deep Dive]
+- `M88P5200` (`PB0068`, `LP5-CAMM2` / LPDDR5 CAMM2): `V_in = 3.0–5.5 V`; 4 buck rails (`SWA` `VDD2H = 1.05 V`, `SWB` `VDDQ = 0.5 V`, `SWC` `VPP = 1.8 V`, `SWD` `VDD2L = 0.9 V`); 2 LDOs (`1.8 V`, `1.0 V`) *(linear regulators for clean auxiliary rails)*
+- `M88P5200` package: `5 mm × 5 mm`, 35-pin `FCQFN` (flip-chip quad flat no-lead — low parasitic inductance)
+- `M88P5120` (`PB0067`, DDR5 `SODIMM`/`UDIMM`/`CSODIMM`/`CUDIMM`): `V_in = 4.25–5.5 V`; 3 buck rails (`SWA` `VDD = 1.1 V` 6 A, `SWB` `VDDQ = 1.1 V` 6 A, `SWC` `VPP = 1.8 V` 2 A); 2 LDOs (`VDDSPD = 1.8 V`, `VDDIO = 1.0 V`)
+- `M88P5120` package & acoustic feature: `3 mm × 4 mm`, 28-pin `FCQFN`; includes feature aimed at reducing MLCC piezoelectric noise at light loads
+- Control loop (`COT` — Constant On-Time): Keeps each switch-on pulse fixed in duration and triggers the next pulse whenever voltage dips *(simplifies external compensation versus Type-III networks)*
+- Control bus & telemetry: `I²C` (up to `1 MHz`, `1.0–3.3 V`) and `I3C Basic` (up to `12.5 MHz`, `1.0 V`); reports `V_in`, `V_out`, `I_out`, `P_out`, temperature; supports error injection and traceability ID
+- Protections & sequencing: Programmable power-on/off sequence and soft-start/stop timing; `OVP`, `UVP`, `OCL`, and `OTP` protection gates
+- Source: https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEnnxP9y4lMxMmhnWoKClz_dfM9e7gbHilWkZwHD0V-3_jqKN5dWM5hN3CzWpBBkwPO2ZHJQ5y6At0Yd_-pby360P6LAJNNmPMwDl8SD_eU52djxvFiENySbeu8JWihzdgGjDZo6tr3JL
 
-**Key specifications & competitive radar:**
-- **2027 Analyst Volume Forecasts (separate methodologies — do not mix):**
-  - **JPMorgan (shipments):** Google TPU `4.6M` (2026) → **`9.5M`** (2027); NVIDIA GPU `8.9M` → **`10.3M`** (+16%)
-  - **UBS (packaged TPUs vs. produced GPUs):** Google **`9.0M`** packages vs. NVIDIA **`8.8M`** GPUs
-  - **Ming-Chi Kuo (supply-adjusted shipments):** `8–9M` (2027), `14–15M` (2028), `16–18M` (2029)
-- **Google `TPU 8t` (Training):** `12.6 PFLOPS` FP4 peak; `216 GB` `HBM3e` at `6,528 GB/s`; up to **`9,600` chips** per pod via OCS and Virgo fabric
-- **Google `TPU 8i` (Inference):** `10.1 PFLOPS` FP4 peak; `288 GB` `HBM3e` at `8,601 GB/s`; `384 MB` on-chip SRAM; distinct `1,152`-chip `Boardfly` topology (replacing 3D Torus)
-- **NVIDIA `Vera Rubin R200` / `NVL72`:** `35 PFLOPS` FP4 training (`17.5 PFLOPS` dense FP8/FP6; `50 PFLOPS` NVFP4 inference); `288 GB` `HBM4` at **`22 TB/s`** *(~2.6× `TPU 8i` memory bandwidth per chip)*; `72` GPUs + `36` Vera CPUs per NVLink domain
-- **Meta / Crux AI Reported Lease Scope:** `~375 MW` (**75%** of Crux AI's initial `500 MW` 2027 planned power pool; leased power capacity, not chip count or online utilization)
-- **Software Ecosystem:** Open-source `TorchTPU` backend (Oct 2026) adds native PyTorch support; nearly 100 TPU customers reported since direct sales began in Q2 2026
+Comparison with previous generation:
 
-**Comparison with previous generation (`TPU7x Ironwood` → `TPU 8t`):**
-- Memory capacity: `192 GiB` (~206 GB decimal, `Ironwood`) → `216 GB` (`TPU 8t`), **~+4.8%** decimal-to-decimal *(reported `+12.5%` applies only if both figures share the exact same binary or decimal unit)*
-- Memory bandwidth: **−11.5%** vs. `Ironwood` *(reflects `HBM3e` design trade-offs rather than early `HBM4`)*
-- Max chips per training pod: `9,216` (`Ironwood`) → `9,600` (`TPU 8t`)
+- Montage line expansion: Server RDIMM/LRDIMM PMICs (`M88P5010`/`M88P5000`) → client module PMICs (`M88P5120`/`M88P5200`), retaining COT control and dual LDO rails (`1.8 V` / `1.0 V`)
+- Sibling tier (`M88P5100` → `M88P5120`): `SWC` `VPP` current rating rises from `1 A` to `2 A`; `M88P5120` lists light-load acoustic noise reduction
 
-**Deployment status:** Production ramp projected by analysts; leasing terms reported by Reuters (2027 deployment target, unconfirmed by parties).
+Deployment status:
 
-### [STRUCTURED DATA]
+production (mass production launched Dec 30, 2026; product briefs published Dec 31, 2026)
+
+[STRUCTURED DATA]
 
 [Comparison Matrix Data]
-- Criterion | Google TPU 8t / 8i | NVIDIA Vera Rubin (R200) | AMD Instinct MI455X
-- Peak FP4 Compute / Chip | 12.6 (8t) / 10.1 (8i) PFLOPS | 35 (train) / 50 (inf) PFLOPS | 40 PFLOPS
-- Memory Type & Capacity | HBM3e (216 / 288 GB) | HBM4 (288 GB) | HBM4 (432 GB)
-- Memory Bandwidth / Chip | 6.53 / 8.60 TB/s | 22 TB/s (~2.6× vs. 8i) | N/A
-- Scale-Up Domain | 9,600 (8t) / 1,152 (8i) chips | 72 GPUs (NVL72 rack) | N/A
-- Primary Fabric | ICI + OCS / Virgo (8t); Boardfly (8i) | NVLink | N/A
 
-### [CRITICAL VIEW]
+- Criterion | M88P5200 (`PB0068`) | M88P5120 (`PB0067`) | M88P5100 (`PB0067`)
+- Target Module | LP5-CAMM2 (LPDDR5) | DDR5 SODIMM/UDIMM/CSODIMM/CUDIMM | DDR5 SODIMM/UDIMM/CSODIMM/CUDIMM
+- Input Range (`V_in`) | 3.0–5.5 V | 4.25–5.5 V | 4.25–5.5 V
+- Buck Rails | 4 (`1.05 / 0.5 / 1.8 / 0.9 V`) | 3 (`1.1 V 6A / 1.1 V 6A / 1.8 V 2A`) | 3 (`1.1 V / 1.1 V / 1.8 V 1A`)
+- Integrated LDOs | 2 (`1.8 V`, `1.0 V`) | 2 (`1.8 V`, `1.0 V`) | 2 (`1.8 V`, `1.0 V`)
+- Bus Interface | I²C (1 MHz) / I3C Basic (12.5 MHz) | I²C / I3C Basic (12.5 MHz) | I²C / I3C Basic (12.5 MHz)
+- Package | 5×5 mm, 35-pin FCQFN | 3×4 mm, 28-pin FCQFN | 3×4 mm, 28-pin FCQFN
+- Acoustic Noise Feature | Not listed | Yes (light-load reduction) | Not listed
 
-- **Unit and FP4 comparisons mislead:** Matching chip counts ignores architecture, and peak FP4 numbers require identical precision, sparsity, and workload modes for fair comparison.
-- **Unconfirmed leases and online timing:** Google, Crux AI, NVIDIA, and Meta did not publicly confirm the Reuters lease figures, and 2027 capacity is not yet active.
-- **Software tuning gap:** Even with `TorchTPU`, popular inference stacks such as `vLLM` and `SGLang` remain heavily tuned for CUDA.
+[CRITICAL VIEW]
 
-### [ITEM METADATA]
+- **Missing performance specs in public briefs:** Peak efficiency, switching frequency (`f_sw`), load-step droop curves, and `M88P5200` rail current limits are omitted. Engineers need full datasheets before quantifying thermal savings versus rival client PMICs.
+- **System wins remain undisclosed:** Entering mass production does not prove OEM adoption or thinner, cooler laptop designs. Pricing, shipment volumes, and qualified customer platforms are not public, and upcoming `8,533 MT/s` `LPCAMM2` targets remain separate market milestones.
+- **COT EMI and noise checks:** Variable switching frequency in COT designs requires careful validation across load states. Board teams should test light-load acoustic whine, ripple, and nearby RF interference on dense layouts.
 
-event_date: 2026-12-29  
+[ITEM METADATA]
+
+event_date: 2026-12-30  
 event_within_24h_window: false  
 event_within_7d_window: true  
 event_within_14d_paper_window: false  
-software_or_hardware_focus: BOTH  
+software_or_hardware_focus: HW  
 paradigm_shift_category: HW-Board-System  
 slot_category: 6  
 structured_data_type: comparison-matrix  
-ongoing_story_exception: false  
+ongoing_story_exception: false
 
 ---
 
 ## [SUMMARY & FORWARD-LOOKING OUTLOOK]
 
-1. **What changed in this briefing?**  
-   Alibaba introduced `Qwen-Image-3.5` with lower 1K base pricing and higher multi-reference 2K costs, while ByteDance shipped an overdue npm patch restoring local-only binding for its MCP server tools. On the hardware side, Broadcom and Frore announced custom 3D coldplate co-development for multi-kilowatt XPUs, and analysts projected Google's TPU unit volume nearing NVIDIA's amid reported Meta–Crux AI leasing.
+1. **What changed in this briefing?**
+   Agnes AI released open weights that move lookup tables into CPU RAM so single-GPU systems can run larger multimodal agents. Alibaba opened international Singapore API access for full-duplex voice delegation with separate standby pricing. Over the past seven days, 1.6T optical module spot prices jumped 25–30% on DSP scarcity, and Montage started mass production of client DDR5 and `LP5-CAMM2` PMICs.
 
-2. **What structural trend is becoming stronger?**  
-   **System-level trade-offs beat single-spec headlines.** Software teams trade peak leaderboard margins for lower per-image fees and safer local connections. Hardware teams trade bleeding-edge components for balanced thermal maps, memory bandwidth, optical pod scaling, and software portability.
+2. **What structural trend is becoming stronger?**
+   Every layer of the AI stack is moving work closer to where its bottleneck lives — for distinct physical reasons. Language models shift rare lookups to cheap CPU DRAM; voice apps split fast speech from slow backend reasoning. In hardware, moving optical engines closer to switches cuts high-frequency electrical **signal loss**, while placing PMICs closer to memory cuts **resistive power loss (`I²R`) and inductive droop (`L·di/dt`)**.
 
-3. **What bottleneck is emerging?**  
-   Two practical limits stand out: **security debt in local AI agent tools (MCP)** and **uneven heat flux (`>400 W/cm²`) in stacked multi-kilowatt packages**. Neither software automation nor faster chips scale smoothly without fixing both.
+3. **What bottleneck is emerging?**
+   Memory placement and physical links are tightening together. Local agents push CPU-to-GPU DRAM bandwidth and context-cache budgets simultaneously. Data centers face a two-vendor 3nm/5nm PAM4 DSP chokepoint with new orders stretching past 40 weeks into Q4 2027.
 
-4. **Which layer of the AI stack is becoming strategically more important?**  
-   The **package-to-board thermal, power, and interconnect boundary** is now a core differentiator alongside portable software stacks like `TorchTPU`. Co-designing silicon power maps, `CoWoS-L` packages, liquid coldplates, and optical fabrics increasingly determines real serving cost.
+4. **Which layer of the AI stack becomes strategically more important?**
+   **Board-level SI/PI, SerDes equalization, and local power management.** Removing optical retiming DSPs shifts equalization onto switch SerDes and PCB channels. On client AI PCs, on-module PMICs with fast COT loops and `I3C` telemetry keep bursty memory rails stable.
 
-5. **What should be monitored next?**  
-   - **Independent drift tests** for `Qwen-Image-3.5` and whether Alibaba removes the consistency-versus-transparency flag conflict.
-   - **MCP security hardening** covering authentication and DNS rebinding protections after `CVE-2026-81735` and `GHSA-h392-jwjc-v348`.
-   - **Measured flow-rate, pressure-drop, and junction data** from Frore's `LiquidJet` coldplate demonstrations at CES 2027.
-   - **Confirmed customer allocations and `HBM4` vs. `HBM3e` ramp pace** across Google `TPU 8`, Broadcom XPUs, and NVIDIA `Vera Rubin`.
+5. **What should be monitored next?**
+   Watch for independent coding and long-context memory tests of `Agnes 3.1 Flash` and `Pro`. Track whether DSP scarcity accelerates non-standard linear optical rollouts in 2027 clusters. Finally, watch for full datasheets and laptop OEM design wins for Montage's client memory PMICs.
 
 ---
 
 ## [UPCOMING TECH CALENDAR]
 
-- **Jan 6–9, 2027 — CES 2027 (Las Vegas, NV):** Frore `LiquidJet` showcase, robotics, edge AI PCs.
-- **Jan 30 – Feb 4, 2027 — SPIE Photonics West 2027 (San Francisco, CA):** Optical engines, silicon photonics, laser integration.
-- **Feb 2–4, 2027 — DesignCon 2027 (Santa Clara, CA):** Chip–package–board SI/PI, `224G/448G` SerDes, `PCIe Gen6/7`.
-- **Feb 14–18, 2027 — IEEE ISSCC 2027 (San Francisco, CA):** `PMIC`/`FIVR`, `PLL`/`CDR`, `HBM4` PHY, AI accelerators.
-- **Feb 17–19, 2027 — SEMICON Korea 2027 (Seoul, South Korea):** Advanced packaging, HBM supply chain, foundry tools.
-- **Mar 1–4, 2027 — MWC Barcelona 2027 (Barcelona, Spain):** On-device NPU SoCs, mobile PMIC, edge AI hardware.
-- **Mar 7–11, 2027 — IEEE APEC 2027 (New Orleans, LA):** `800VDC` power buses, `VPD`, `TLVR`, `GaN`/`SiC` converters.
-- **Mar 7–11, 2027 — OFC 2027 (Los Angeles, CA):** `CPO` laser drivers/TIAs, `OCS`, AI optical interconnects.
-- **Mar 15–18, 2027 — NVIDIA GTC 2027 (San Jose, CA):** `Vera Rubin` rack, `NVL`, `CPO` roadmap keynote.
+- **CES 2027:** January 6–9, 2027 (Las Vegas, NV) — Edge AI PCs, modular memory platforms, wearables, and robotics hardware disclosures.
+- **DesignCon 2027:** February 2–4, 2027 (Santa Clara, CA) — SI/PI and high-speed link conference covering `PCIe Gen7`, `224G`/`1.6T` interconnects, `DDR6`, and simulation workflows.
+- **ISSCC 2027:** February 14–18, 2027 (San Francisco, CA) — Flagship solid-state circuits conference covering power management, clocking, data converters, and AI silicon.
+- **APEC 2027:** March 7–11, 2027 (New Orleans, LA) — Applied power electronics conference covering high-frequency magnetics and data-center AI power architectures.
+- **OFC 2027:** March 7–11, 2027 (Los Angeles, CA; exhibition Mar 9–11) — Optical networking conference covering `1.6T`/`3.2T` optics, silicon photonics, `LPO`, and `CPO`.
